@@ -56,6 +56,7 @@ load(":build/myron.bzl", "define_myron")
 load(":build/pudding.bzl", "define_pudding")
 load(":build/popsicle.bzl", "define_popsicle")
 load(":build/pandora.bzl", "define_pandora")
+load(":build/byron.bzl", "define_byron")
 
 define_sun()
 define_kalama()
@@ -67,6 +68,7 @@ define_myron()
 define_pudding()
 define_popsicle()
 define_pandora()
+define_byron()
 
 filegroup(
     name = "dt_binding_headers",
