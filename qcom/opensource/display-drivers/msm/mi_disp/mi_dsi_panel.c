@@ -1483,7 +1483,8 @@ int mi_dsi_panel_set_fp_unlock_state(struct dsi_panel *panel,
 	int update_bl = 0;
 
 	mutex_lock(&panel->panel_lock);
-	if((mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P2_PANEL_PA) &&
+	if ((mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P2_PANEL_PA ||
+		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == BYRON_PANEL_PA) &&
 		fp_unlock_value == FINGERPRINT_UNLOCK_SUCCESS)
 		panel->mi_cfg.fp_unlock_success = true;
 
@@ -1500,7 +1501,8 @@ int mi_dsi_panel_set_fp_unlock_state(struct dsi_panel *panel,
 		if (mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P2_PANEL_PA ||
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P2_PANEL_PB ||
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P3_PANEL_PA ||
-			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P11U_PANEL_PA) {
+			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P11U_PANEL_PA ||
+			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == BYRON_PANEL_PA) {
 			if (panel->mi_cfg.last_no_zero_bl_level < 412) {
 				mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_NOLP, update_bl);
 				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_NOLP, false);
@@ -1856,7 +1858,8 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 		mi_dsi_panel_need_tx_or_rx_cmd(ctl->feature_id)) {
 		if (ctl->feature_id == DISP_FEATURE_DC) {
 			if (mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PA && mi_get_panel_id_by_dsi_panel(panel) != Q200_PANEL_PA
-				&& mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PB)
+				&& mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PB
+				&& mi_get_panel_id_by_dsi_panel(panel) != BYRON_PANEL_PA)
 				mi_cfg->feature_val[DISP_FEATURE_DC] = ctl->feature_val;
 		}
 		if (ctl->feature_id == DISP_FEATURE_DBI)
@@ -1963,7 +1966,8 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 	case DISP_FEATURE_DC:
 		DISP_INFO("DC mode state:%d\n", ctl->feature_val);
 		if (mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PA && mi_get_panel_id_by_dsi_panel(panel) != Q200_PANEL_PA
-			&& mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PB)
+			&& mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PB
+			&& mi_get_panel_id_by_dsi_panel(panel) != BYRON_PANEL_PA)
 			mi_cfg->feature_val[DISP_FEATURE_DC] = ctl->feature_val;
 		if (mi_get_panel_id_by_dsi_panel(panel) == P3_PANEL_PA){
 			rc = mi_dsi_panel_set_dbi_by_temperature_locked_Q200(panel, mi_cfg->feature_val[DISP_FEATURE_DBI]);
@@ -2041,6 +2045,10 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 		}
 		if ((mi_get_panel_id_by_dsi_panel(panel) == Q200_PANEL_PA) || (mi_get_panel_id_by_dsi_panel(panel) == P3_PANEL_PA)){
 			rc = mi_dsi_panel_set_dbi_by_temperature_locked_Q200(panel, ctl->feature_val);
+			DISP_DEBUG("[%s] dbi setting, rc=[%d]\n", panel->type, rc);
+		}
+		if (mi_get_panel_id_by_dsi_panel(panel) == BYRON_PANEL_PA) {
+			rc = mi_dsi_panel_set_dbi_by_temperature_locked_BYRON(panel, ctl->feature_val);
 			DISP_DEBUG("[%s] dbi setting, rc=[%d]\n", panel->type, rc);
 		}
 		mi_cfg->feature_val[DISP_FEATURE_DBI] = ctl->feature_val;
@@ -2323,7 +2331,8 @@ int mi_dsi_panel_set_nolp_locked(struct dsi_panel *panel)
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P2_PANEL_PB ||
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P3_PANEL_PA ||
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P11U_PANEL_PA ||
-		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == Q200_PANEL_PA ){
+		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == Q200_PANEL_PA ||
+		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == BYRON_PANEL_PA){
 			update_bl = panel->mi_cfg.last_bl_level;
 	}
 	mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_NOLP, update_bl);
@@ -2553,6 +2562,37 @@ int mi_dsi_panel_set_dbi_by_temperature_locked_P2_PB(struct dsi_panel *panel, in
 	int rc = 0;
 	int real_temp_val = temp_val;
 	struct mi_dsi_panel_cfg *mi_cfg = NULL;
+	if (!panel) {
+		DISP_ERROR("invalid params\n");
+		return -EINVAL;
+	}
+	mi_cfg = &panel->mi_cfg;
+
+	if (temp_val < 24) {
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DBI_BY_TEMPERATURE_DC_OFF, false);
+	} else if (temp_val >= 24 && temp_val < 28) {
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DBI_BY_TEMPERATURE_DC_24, false);
+	} else if (temp_val >= 28 && temp_val < 32) {
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DBI_BY_TEMPERATURE_DC_28, false);
+	} else if (temp_val >= 32 && temp_val < 36) {
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DBI_BY_TEMPERATURE_DC_32, false);
+	} else if (temp_val >= 36 && temp_val < 40) {
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DBI_BY_TEMPERATURE_DC_36, false);
+	} else if (temp_val >= 40) {
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DBI_BY_TEMPERATURE_DC_40, false);
+	}
+
+	DISP_INFO("[%s] temperature %d success to setting compensation\n", panel->type, real_temp_val);
+	mi_cfg->real_dbi_state = real_temp_val;
+	return rc;
+}
+
+int mi_dsi_panel_set_dbi_by_temperature_locked_BYRON(struct dsi_panel *panel, int temp_val)
+{
+	int rc = 0;
+	int real_temp_val = temp_val;
+	struct mi_dsi_panel_cfg *mi_cfg = NULL;
+
 	if (!panel) {
 		DISP_ERROR("invalid params\n");
 		return -EINVAL;

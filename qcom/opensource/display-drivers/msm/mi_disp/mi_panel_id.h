@@ -26,6 +26,7 @@
 #define Q200_42_06_0A_PANEL_ID 0x513230305342060A
 #define P11U_42_0D_0A_PANEL_ID   0x5031315500420D0A
 #define P1_42_0D_0B_PANEL_ID   0x0000503100420D0B
+#define BYRON_42_0D_0A_PANEL_ID  0x0050335300420D0A
 
 /* PA: Primary display, First selection screen
  * PB: Primary display, Second selection screen
@@ -42,6 +43,7 @@ enum mi_project_panel_id {
 	Q200_PANEL_SA,
 	P11U_PANEL_PA,
 	P1_PANEL_PB,
+	BYRON_PANEL_PA,
 	PANEL_ID_MAX
 };
 
@@ -53,6 +55,7 @@ enum mi_project_panel_id {
 #define Q200_PANEL_SA_PANEL_INFO   "mdss_dsi_q200_42_06_0a_sec_dsc_cmd"
 #define P11U_PANEL_PA_PANEL_INFO   "mdss_dsi_p11u_42_0d_0a_dsc_cmd"
 #define P1_PANEL_PB_PANEL_INFO     "mdss_dsi_p1_42_0d_0b_prim_dsc_cmd"
+#define BYRON_PANEL_PA_PANEL_INFO  "mdss_dsi_byron_42_0d_0a_dsc_cmd"
 
 enum mi_panel_build_id {
 	PANEL_P01 = 0x01,
@@ -172,6 +175,15 @@ static inline enum mi_panel_build_id mi_get_panel_build_id(u64 mi_panel_id, u64 
 				return PANEL_MAX;
 		}
 		return build_id;
+	case BYRON_42_0D_0A_PANEL_ID:
+		switch (build_id) {
+			case 0x82:
+				return PANEL_P20;
+			case 0xC0:
+				return PANEL_MP;
+			default:
+				return PANEL_MAX;
+		}
 	default:
 		return PANEL_MAX;
 	}
@@ -196,6 +208,8 @@ static inline enum mi_project_panel_id mi_get_panel_id(u64 mi_panel_id)
 		return P11U_PANEL_PA;
 	case P1_42_0D_0B_PANEL_ID:
 		return P1_PANEL_PB;
+	case BYRON_42_0D_0A_PANEL_ID:
+		return BYRON_PANEL_PA;
 	default:
 		return PANEL_ID_INVALID;
 	}
@@ -220,6 +234,8 @@ static inline const char *mi_get_panel_id_name(u64 mi_panel_id)
 		return "P11U_PANEL_PA";
 	case P1_PANEL_PB:
 		return "P1_PANEL_PB";
+	case BYRON_PANEL_PA:
+		return "BYRON_PANEL_PA";
 	default:
 		return "unknown";
 	}
@@ -244,6 +260,8 @@ static inline const char *mi_get_panel_info(struct dsi_panel *panel)
 		return P11U_PANEL_PA_PANEL_INFO;
 	case P1_PANEL_PB:
 		return P1_PANEL_PB_PANEL_INFO;
+	case BYRON_PANEL_PA:
+		return BYRON_PANEL_PA_PANEL_INFO;
 	default:
 		return NULL;
 	}

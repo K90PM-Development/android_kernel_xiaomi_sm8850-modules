@@ -1682,7 +1682,8 @@ static void mi_display_pm_suspend_delayed_work_handler(struct kthread_work *work
 		mode_flags_backup = dsi_panel->mipi_device.mode_flags;
 		dsi_panel->mipi_device.mode_flags |= MIPI_DSI_MODE_LPM;
 		rc = mipi_dsi_dcs_set_display_off(&dsi_panel->mipi_device);
-		if (mi_get_panel_id_by_dsi_panel(dsi_panel) == P2_PANEL_PB) {
+		if (mi_get_panel_id_by_dsi_panel(dsi_panel) == P2_PANEL_PB ||
+			mi_get_panel_id_by_dsi_panel(dsi_panel) == BYRON_PANEL_PA) {
 			rc = mipi_dsi_dcs_enter_sleep_mode(&dsi_panel->mipi_device);
 		}
 		dsi_panel->mipi_device.mode_flags = mode_flags_backup;

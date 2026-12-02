@@ -975,8 +975,10 @@ int dsi_panel_set_backlight(struct dsi_panel *panel, u32 bl_lvl)
 	if (bl_lvl != 0) {
 		if(panel->vrr_caps.video_psr_support) {
 			mi_dsi_panel_set_dc_mode_locked(panel, FEATURE_IGNORE, bl_lvl);
-		} else if (panel->mi_cfg.feature_val[DISP_FEATURE_DC] != panel->mi_cfg.real_dc_state)
-			mi_dsi_panel_set_dc_mode_locked(panel, panel->mi_cfg.feature_val[DISP_FEATURE_DC], bl_lvl);
+		} else if (panel->mi_cfg.feature_val[DISP_FEATURE_DC] != panel->mi_cfg.real_dc_state) {
+			if (mi_get_panel_id_by_dsi_panel(panel) != BYRON_PANEL_PA)
+				mi_dsi_panel_set_dc_mode_locked(panel, panel->mi_cfg.feature_val[DISP_FEATURE_DC], bl_lvl);
+		}
 
 		if (panel->mi_cfg.feature_val[DISP_FEATURE_DC] == FEATURE_OFF && panel->mi_cfg.last_bl_level != 0) {
 			if (mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P2_PANEL_PB && panel->id_config.build_id == PANEL_P20) {
@@ -6094,6 +6096,7 @@ int dsi_panel_set_nolp(struct dsi_panel *panel)
 		case P3_PANEL_PA:
 		case P11U_PANEL_PA:
 		case Q200_PANEL_PA:
+		case BYRON_PANEL_PA:
 			rc = mi_dsi_panel_set_nolp_locked(panel);
 			break;
 		default:
@@ -6748,7 +6751,8 @@ int dsi_panel_switch(struct dsi_panel *panel)
 	mi_timing = &panel->cur_mode->mi_timing;
 	if (mi_cfg->last_fps_mode == DDIC_MODE_QSYNC) {
 		if (mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PA || mi_get_panel_id_by_dsi_panel(panel) == Q200_PANEL_PA
-			|| mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PB)
+			|| mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PB
+			|| mi_get_panel_id_by_dsi_panel(panel) == BYRON_PANEL_PA)
 			mi_cfg->feature_val[DISP_FEATURE_DC] = FEATURE_ON;
 		if ((mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PA &&
 		panel->id_config.build_id >= PANEL_P12) ||
@@ -6757,7 +6761,8 @@ int dsi_panel_switch(struct dsi_panel *panel)
 			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TIMING_SWITCH_PWM, false);
 			DISP_INFO("[%s] send DSI_CMD_SET_MI_TIMING_SWITCH_PWM cmds, rc=%d\n",
 				panel->name, rc);
-		} else if (mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PB) {
+		} else if (mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PB &&
+			mi_get_panel_id_by_dsi_panel(panel) != BYRON_PANEL_PA) {
 			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH, false);
 			if (rc)
 				DSI_ERR("[%s] failed to send DSI_CMD_SET_TIMING_SWITCH cmds, rc=%d\n",
@@ -6774,11 +6779,13 @@ int dsi_panel_switch(struct dsi_panel *panel)
 		}
 	} else if (mi_timing->ddic_mode == DDIC_MODE_QSYNC) {
 		if (mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PA  || mi_get_panel_id_by_dsi_panel(panel) == Q200_PANEL_PA
-			|| mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PB)
+			|| mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PB
+			|| mi_get_panel_id_by_dsi_panel(panel) == BYRON_PANEL_PA)
 			mi_cfg->feature_val[DISP_FEATURE_DC] = FEATURE_OFF;
 		mi_dsi_panel_set_dc_mode_locked(panel, FEATURE_OFF, mi_cfg->last_bl_level);
 
 		if (mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PB ||
+		mi_get_panel_id_by_dsi_panel(panel) == BYRON_PANEL_PA ||
 		(mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PA &&
 		panel->id_config.build_id >= PANEL_P12) ||
 		mi_get_panel_id_by_dsi_panel(panel) == P1_PANEL_PB||
@@ -6975,6 +6982,10 @@ int dsi_panel_enable(struct dsi_panel *panel)
 		}
 		if ((mi_get_panel_id_by_dsi_panel(panel) == Q200_PANEL_PA) || (mi_get_panel_id_by_dsi_panel(panel) == P3_PANEL_PA)) {
 			rc = mi_dsi_panel_set_dbi_by_temperature_locked_Q200(panel, panel->mi_cfg.feature_val[DISP_FEATURE_DBI]);
+			DISP_DEBUG("[%s] dbi setting, rc=[%d]\n", panel->type, rc);
+		}
+		if (mi_get_panel_id_by_dsi_panel(panel) == BYRON_PANEL_PA) {
+			rc = mi_dsi_panel_set_dbi_by_temperature_locked_BYRON(panel, panel->mi_cfg.feature_val[DISP_FEATURE_DBI]);
 			DISP_DEBUG("[%s] dbi setting, rc=[%d]\n", panel->type, rc);
 		}
 	}
