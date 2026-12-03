@@ -6212,6 +6212,8 @@ int dsi_panel_set_nolp(struct dsi_panel *panel)
 			"ibb", REGULATOR_MODE_NORMAL);
  #ifdef MI_DISPLAY_MODIFY
 	switch (mi_get_panel_id(panel->mi_cfg.mi_panel_id)) {
+		case P1_PANEL_PA:
+		case P1_PANEL_PB:
 		case P2_PANEL_PA:
 		case P2_PANEL_PB:
 		case P3_PANEL_PA:
@@ -7147,6 +7149,11 @@ int dsi_panel_enable(struct dsi_panel *panel)
 		}
 		if (mi_get_panel_id_by_dsi_panel(panel) == BYRON_PANEL_PA) {
 			rc = mi_dsi_panel_set_dbi_by_temperature_locked_BYRON(panel, panel->mi_cfg.feature_val[DISP_FEATURE_DBI]);
+			DISP_DEBUG("[%s] dbi setting, rc=[%d]\n", panel->type, rc);
+		}
+		if (mi_get_panel_id_by_dsi_panel(panel) == P1_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(panel) == P1_PANEL_PB) {
+			rc = mi_dsi_panel_set_dbi_by_temperature_locked_P1(panel, panel->mi_cfg.feature_val[DISP_FEATURE_DBI]);
 			DISP_DEBUG("[%s] dbi setting, rc=[%d]\n", panel->type, rc);
 		}
 	}
