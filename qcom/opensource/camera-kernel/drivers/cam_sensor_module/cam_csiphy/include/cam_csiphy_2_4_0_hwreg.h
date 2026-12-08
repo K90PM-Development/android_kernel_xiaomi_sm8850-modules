@@ -2381,6 +2381,57 @@ struct csiphy_ctrl_t ctrl_reg_2_4_0_4 = {
 };
 /* xiaomi add phy reg for 4 - end */
 
+/* xiaomi add phy reg for nj112 - start */
+//ultra EQ15
+struct csiphy_reg_t csiphy_2ph_v2_4_0_nj112_reg[] = {
+	{0x0094, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x00A0, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0090, 0x0F, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0098, 0x08, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0094, 0x07, 0xd1, CSIPHY_DEFAULT_PARAMS},
+	{0x0030, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0028, 0x0A, 0x00, CSIPHY_2PH_SEC_CLK_LN_SETTINGS},
+	{0x0000, 0x8C, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0038, 0xFE, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x002C, 0x01, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0034, 0x0F, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x001C, 0x0A, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0014, 0x20, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x003C, 0xB8, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0004, 0x2C, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0020, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0008, 0x19, 0x00, CSIPHY_SETTLE_CNT_LOWER_BYTE},
+	{0x0010, 0x72, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0094, 0xD7, 0x00, CSIPHY_SKEW_CAL},
+	{0x005C, 0x54, 0x00, CSIPHY_SKEW_CAL},
+	{0x0060, 0xFD, 0x00, CSIPHY_SKEW_CAL},
+	{0x0064, 0x7F, 0x00, CSIPHY_SKEW_CAL},
+};
+
+struct csiphy_ctrl_t ctrl_reg_2_4_0_nj112 = {
+	.csiphy_common_reg = csiphy_common_reg_2_4_0,
+	.csiphy_2ph_reg = csiphy_2ph_v2_4_0_nj112_reg,
+	.csiphy_2ph_clk_ln_reg = csiphy_2ph_v2_4_0_clk_ln_reg,
+	.csiphy_3ph_reg = csiphy_3ph_v2_4_0_reg,
+	.csiphy_reg = &csiphy_v2_4_0,
+	.csiphy_irq_reg = csiphy_irq_reg_2_4_0,
+	.csiphy_reset_enter_regs = csiphy_reset_enter_reg_2_4_0,
+	.csiphy_reset_exit_regs = csiphy_reset_exit_reg_2_4_0,
+	.csiphy_lane_config_reg = csiphy_lane_en_reg_2_4_0,
+	.csiphy_ln_offsets[DPHY_DATA_LANE_POS_0] = 0x0000,
+	.csiphy_ln_offsets[DPHY_DATA_LANE_POS_1] = 0x0400,
+	.csiphy_ln_offsets[DPHY_DATA_LANE_POS_2] = 0x0800,
+	.csiphy_ln_offsets[DPHY_DATA_LANE_POS_3] = 0x0C00,
+	.csiphy_ln_offsets[DPHY_CLOCK_LANE_POS] = 0x0E00,
+	.csiphy_ln_offsets[CPHY_LANE_POS_0] = 0x0200,
+	.csiphy_ln_offsets[CPHY_LANE_POS_1] = 0x0600,
+	.csiphy_ln_offsets[CPHY_LANE_POS_2] = 0x0A00,
+	.data_rates_settings_table = &data_rate_delta_table_2_4_0,
+	.csiphy_bist_reg = &bist_setting_2_4_0,
+	.getclockvoting = get_clk_voting_dynamic,
+};
+/* xiaomi add phy reg for nj112 - end */
+
 /* xiaomi add aon reg - start */
 struct csiphy_reg_t csiphy_aon_reg_1[] = {
 	{0x0E94, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
