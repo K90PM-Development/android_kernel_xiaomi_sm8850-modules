@@ -405,6 +405,11 @@ int32_t cam_csiphy_parse_dt_info(struct platform_device *pdev,
 		csiphy_dev->hw_version = CSIPHY_VERSION_V240;
 		csiphy_dev->is_divisor_32_comp = true;
 		csiphy_dev->clk_lane = 0;
+	} else if (of_device_is_compatible(soc_info->dev->of_node, "qcom,csiphy-v2.4.0-nj111")) {
+		csiphy_dev->ctrl_reg = &ctrl_reg_2_4_0_nj111;
+		csiphy_dev->hw_version = CSIPHY_VERSION_V240;
+		csiphy_dev->is_divisor_32_comp = true;
+		csiphy_dev->clk_lane = 0;
 	} else if (of_device_is_compatible(soc_info->dev->of_node, "qcom,csiphy-v2.4.0-nj112")) {
 		csiphy_dev->ctrl_reg = &ctrl_reg_2_4_0_nj112;
 		csiphy_dev->hw_version = CSIPHY_VERSION_V240;
