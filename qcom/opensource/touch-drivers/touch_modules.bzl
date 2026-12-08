@@ -314,6 +314,30 @@ module_entry(
     ],
 )
 
+#define ddk_module() for focaltech_3685g
+module_entry(
+    name = "focaltech_touch_3685g_1",
+    config_option = "CONFIG_TOUCHSCREEN_FOCALTECH_3685G_1",
+    srcs = [
+            "focaltech_3685g/focaltech_core.c",
+            "focaltech_3685g/focaltech_debug.c",
+            "focaltech_3685g/focaltech_esdcheck.c",
+            "focaltech_3685g/focaltech_ex_fun.c",
+            "focaltech_3685g/focaltech_ex_mode.c",
+            "focaltech_3685g/focaltech_flash_spi.c",
+            "focaltech_3685g/focaltech_gesture.c",
+            "focaltech_3685g/focaltech_point_report_check.c",
+            "focaltech_3685g/focaltech_proximity.c",
+            "focaltech_3685g/focaltech_spi_v3.c",
+            "focaltech_3685g/focaltech_test/focaltech_test.c",
+            "focaltech_3685g/focaltech_test/focaltech_test_ini.c",
+            "focaltech_3685g/focaltech_test/supported_ic/focaltech_test_ft3685g.c",
+    ],
+    deps = [
+            "xiaomi_touch",
+    ],
+)
+
 #define ddk_module() for focaltech_3383
 module_entry(
     name = "focaltech_touch",
@@ -331,6 +355,30 @@ module_entry(
             "focaltech_3383/focaltech_flash/focaltech_upgrade_ft3383.c",
             "focaltech_3383/focaltech_flash.c",
             "focaltech_3383/focaltech_spi.c",
+    ],
+    deps = [
+            "xiaomi_touch",
+    ],
+)
+
+#define ddk_module() for focaltech_3685g
+module_entry(
+    name = "focaltech_touch_3685g_1",
+    config_option = "CONFIG_TOUCHSCREEN_FOCALTECH_3685G_1",
+    srcs = [
+            "focaltech_3685g/focaltech_core.c",
+            "focaltech_3685g/focaltech_debug.c",
+            "focaltech_3685g/focaltech_esdcheck.c",
+            "focaltech_3685g/focaltech_ex_fun.c",
+            "focaltech_3685g/focaltech_ex_mode.c",
+            "focaltech_3685g/focaltech_flash_spi.c",
+            "focaltech_3685g/focaltech_gesture.c",
+            "focaltech_3685g/focaltech_point_report_check.c",
+            "focaltech_3685g/focaltech_proximity.c",
+            "focaltech_3685g/focaltech_spi_v3.c",
+            "focaltech_3685g/focaltech_test/focaltech_test.c",
+            "focaltech_3685g/focaltech_test/focaltech_test_ini.c",
+            "focaltech_3685g/focaltech_test/supported_ic/focaltech_test_ft3685g.c",
     ],
     deps = [
             "xiaomi_touch",
