@@ -450,8 +450,8 @@ ifeq ($(CONFIG_TOUCHSCREEN_FOCALTECH_3383), y)
 	obj-$(CONFIG_MSM_TOUCH) += focaltech_touch.o
 endif
 
-ifeq ($(CONFIG_TOUCHSCREEN_FOCALTECH_3685G_1), y)
-	focaltech_touch_3685g_1-y := \
+ifeq ($(CONFIG_TOUCHSCREEN_FOCALTECH_3685G), y)
+	focaltech_touch_3685g-y := \
 		focaltech_3685g/focaltech_core.o \
 		focaltech_3685g/focaltech_debug.o \
 		focaltech_3685g/focaltech_esdcheck.o \
@@ -466,7 +466,7 @@ ifeq ($(CONFIG_TOUCHSCREEN_FOCALTECH_3685G_1), y)
 		focaltech_3685g/focaltech_test/focaltech_test_ini.o \
 		focaltech_3685g/focaltech_test/supported_ic/focaltech_test_ft3685g.o
 
-	obj-$(CONFIG_MSM_TOUCH) += focaltech_touch_3685g_1.o
+	obj-$(CONFIG_MSM_TOUCH) += focaltech_touch_3685g.o
 endif
 
 CDEFINES += -DBUILD_TIMESTAMP=\"$(shell date -u +'%Y-%m-%dT%H:%M:%SZ')\"

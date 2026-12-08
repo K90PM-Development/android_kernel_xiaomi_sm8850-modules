@@ -31,8 +31,8 @@ endif
 
 #LINUXINCLUDE += -I$(MMRM_ROOT)/driver/src
 
-obj-m := focaltech_touch_3685g_1.o
-focaltech_touch_3685g_1-y := \
+obj-m := focaltech_touch_3685g.o
+focaltech_touch_3685g-y := \
 	focaltech_core.o \
 	focaltech_ex_fun.o \
 	focaltech_ex_mode.o \
