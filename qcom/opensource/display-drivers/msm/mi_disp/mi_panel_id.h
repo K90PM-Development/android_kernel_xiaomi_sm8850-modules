@@ -25,6 +25,7 @@
 #define Q200_42_02_0A_PANEL_ID 0x513230305042020A
 #define Q200_42_06_0A_PANEL_ID 0x513230305342060A
 #define P11U_42_0D_0A_PANEL_ID   0x5031315500420D0A
+#define SONGYUAN_42_0D_0A_PANEL_ID   0x5131315800420D0A
 #define P1_42_0D_0B_PANEL_ID   0x0000503100420D0B
 #define BYRON_42_0D_0A_PANEL_ID  0x0050335300420D0A
 
@@ -41,6 +42,7 @@ enum mi_project_panel_id {
 	P3_PANEL_PA,
 	Q200_PANEL_PA,
 	Q200_PANEL_SA,
+	SONGYUAN_PANEL_PA,
 	P11U_PANEL_PA,
 	P1_PANEL_PB,
 	BYRON_PANEL_PA,
@@ -56,6 +58,7 @@ enum mi_project_panel_id {
 #define P11U_PANEL_PA_PANEL_INFO   "mdss_dsi_p11u_42_0d_0a_dsc_cmd"
 #define P1_PANEL_PB_PANEL_INFO     "mdss_dsi_p1_42_0d_0b_prim_dsc_cmd"
 #define BYRON_PANEL_PA_PANEL_INFO  "mdss_dsi_byron_42_0d_0a_dsc_cmd"
+#define SONGYUAN_PANEL_PA_PANEL_INFO   "mdss_dsi_songyuan_42_0d_0a_dsc_cmd"
 
 enum mi_panel_build_id {
 	PANEL_P01 = 0x01,
@@ -165,6 +168,8 @@ static inline enum mi_panel_build_id mi_get_panel_build_id(u64 mi_panel_id, u64 
 		return build_id;
 	case Q200_42_06_0A_PANEL_ID:
 		return build_id;
+	case SONGYUAN_42_0D_0A_PANEL_ID:
+		return build_id;
 	case P11U_42_0D_0A_PANEL_ID:
 		return build_id;
 	case P1_42_0D_0B_PANEL_ID:
@@ -204,6 +209,8 @@ static inline enum mi_project_panel_id mi_get_panel_id(u64 mi_panel_id)
 		return Q200_PANEL_PA;
 	case Q200_42_06_0A_PANEL_ID:
 		return Q200_PANEL_SA;
+	case SONGYUAN_42_0D_0A_PANEL_ID:
+		return SONGYUAN_PANEL_PA;
 	case P11U_42_0D_0A_PANEL_ID:
 		return P11U_PANEL_PA;
 	case P1_42_0D_0B_PANEL_ID:
@@ -230,6 +237,8 @@ static inline const char *mi_get_panel_id_name(u64 mi_panel_id)
 		return "Q200_PANEL_PA";
 	case Q200_PANEL_SA:
 		return "Q200_PANEL_SA";
+	case SONGYUAN_PANEL_PA:
+		return "SONGYUAN_PANEL_PA";
 	case P11U_PANEL_PA:
 		return "P11U_PANEL_PA";
 	case P1_PANEL_PB:
@@ -256,6 +265,8 @@ static inline const char *mi_get_panel_info(struct dsi_panel *panel)
 		return Q200_PANEL_PA_PANEL_INFO;
 	case Q200_PANEL_SA:
 		return Q200_PANEL_SA_PANEL_INFO;
+	case SONGYUAN_PANEL_PA:
+		return SONGYUAN_PANEL_PA_PANEL_INFO;
 	case P11U_PANEL_PA:
 		return P11U_PANEL_PA_PANEL_INFO;
 	case P1_PANEL_PB:

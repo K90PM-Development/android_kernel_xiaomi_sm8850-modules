@@ -9855,6 +9855,18 @@ int dsi_display_enable(struct dsi_display *display)
 		display->panel->panel_initialized = true;
 		DSI_DEBUG("cont splash enabled, display enable not required\n");
 		dsi_display_panel_id_notification(display);
+#ifdef MI_DISPLAY_MODIFY
+		if (display->panel->mi_cfg.feature_val[DISP_FEATURE_DBI] &&
+			(display->panel->mi_cfg.feature_val[DISP_FEATURE_DBI] !=
+			display->panel->mi_cfg.real_dbi_state)) {
+			if (mi_get_panel_id_by_dsi_panel(display->panel) == P11U_PANEL_PA ||
+				mi_get_panel_id_by_dsi_panel(display->panel) == SONGYUAN_PANEL_PA) {
+				rc = mi_dsi_panel_csc_by_temper_comp(display->panel,
+					display->panel->mi_cfg.feature_val[DISP_FEATURE_DBI]);
+				DISP_DEBUG("[%s] panel csc setting, rc=[%d]\n", display->panel->type, rc);
+			}
+		}
+#endif
 
 		return 0;
 	}

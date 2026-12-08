@@ -836,6 +836,108 @@ int dsi_panel_update_backlight(struct dsi_panel *panel,
 		if (rc < 0)
 			DSI_ERR("failed to update dcs backlight cmd:%d\n", bl_lvl);
 	}
+
+	/* ELVSS & Peak three-state machine for SONGYUAN panel */
+	if (mi_get_panel_id(mi_cfg->mi_panel_id) == SONGYUAN_PANEL_PA) {
+		enum elvss_peak_state cur_state = mi_cfg->elvss_peak_state;
+		enum elvss_peak_state target_state;
+		u32 threshold = mi_cfg->elvss_threshold ? mi_cfg->elvss_threshold : 0x1E78;
+
+		/* Step1: determine target state */
+		if (bl_lvl == 0x3FFF)
+			target_state = ELVSS_PEAK_STATE_PEAK;
+		else if (bl_lvl >= (threshold + 1))
+			target_state = ELVSS_PEAK_STATE_HBM;
+		else
+			target_state = ELVSS_PEAK_STATE_LOW;
+
+		/* Step2: execute transition if state changed */
+		if (cur_state != target_state) {
+			DSI_INFO("[%s] elvss_peak state: %d -> %d, bl=0x%04X\n",
+				panel->type, cur_state, target_state, bl_lvl);
+
+			switch (cur_state) {
+			case ELVSS_PEAK_STATE_LOW:
+				if (target_state == ELVSS_PEAK_STATE_HBM) {
+					/* LOW -> HBM: switch ELVSS to -2.5V */
+					mi_dsi_update_51_mipi_cmd(panel,
+						DSI_CMD_SET_MI_ELVSS_HBM, bl_lvl);
+					rc = dsi_panel_tx_cmd_set(panel,
+						DSI_CMD_SET_MI_ELVSS_HBM, false);
+				} else {
+					/* LOW -> Peak: must go through HBM first */
+					/* LOW -> HBM: ELVSS -2.5V */
+					mi_dsi_update_51_mipi_cmd(panel,
+						DSI_CMD_SET_MI_ELVSS_HBM, bl_lvl);
+					rc = dsi_panel_tx_cmd_set(panel,
+						DSI_CMD_SET_MI_ELVSS_HBM, false);
+					if (rc < 0) {
+						DSI_ERR("failed elvss hbm cmd\n");
+						break;
+					}
+					/* HBM -> Peak: enter peak mode */
+					rc = dsi_panel_tx_cmd_set(panel,
+						DSI_CMD_SET_MI_ENTER_PEAK, false);
+				}
+				break;
+
+			case ELVSS_PEAK_STATE_HBM:
+				if (target_state == ELVSS_PEAK_STATE_LOW) {
+					/* HBM -> LOW: switch ELVSS to -1.2V */
+					mi_dsi_update_51_mipi_cmd(panel,
+						DSI_CMD_SET_MI_ELVSS_LOW, bl_lvl);
+					rc = dsi_panel_tx_cmd_set(panel,
+						DSI_CMD_SET_MI_ELVSS_LOW, false);
+				} else {
+					/* HBM -> Peak: enter peak mode */
+					rc = dsi_panel_tx_cmd_set(panel,
+						DSI_CMD_SET_MI_ENTER_PEAK, false);
+				}
+				break;
+
+			case ELVSS_PEAK_STATE_PEAK:
+				if (target_state == ELVSS_PEAK_STATE_HBM) {
+					/* Peak -> HBM: exit peak, update 0x51 */
+					mi_dsi_update_51_mipi_cmd(panel,
+						DSI_CMD_SET_MI_EXIT_PEAK, bl_lvl);
+					rc = dsi_panel_tx_cmd_set(panel,
+						DSI_CMD_SET_MI_EXIT_PEAK, false);
+				} else {
+					/* Peak -> LOW: must go through HBM first */
+					/* Peak -> HBM: exit peak, update 0x51 */
+					mi_dsi_update_51_mipi_cmd(panel,
+						DSI_CMD_SET_MI_EXIT_PEAK, 0x3FFE);
+					rc = dsi_panel_tx_cmd_set(panel,
+						DSI_CMD_SET_MI_EXIT_PEAK, false);
+					if (rc < 0) {
+						DSI_ERR("failed exit peak cmd\n");
+						break;
+					}
+					/* HBM -> LOW: switch ELVSS to -1.2V */
+					mi_dsi_update_51_mipi_cmd(panel,
+						DSI_CMD_SET_MI_ELVSS_LOW, bl_lvl);
+					rc = dsi_panel_tx_cmd_set(panel,
+						DSI_CMD_SET_MI_ELVSS_LOW, false);
+				}
+				break;
+
+			default:
+				break;
+			}
+
+			if (rc < 0)
+				DSI_ERR("elvss_peak transition failed: %d->%d, rc=%d\n",
+					cur_state, target_state, rc);
+			else
+				mi_cfg->elvss_peak_state = target_state;
+		}
+
+		/* Peak mode: brightness already set in enter-peak cmd (0x3FFF),
+		 * skip normal 0x51 write */
+		if (target_state == ELVSS_PEAK_STATE_PEAK)
+			goto skip_51_write;
+	}
+
 	if (panel->bl_config.bl_inverted_dbv)
 		bl_inverted_dbv = (((bl_lvl & 0xff) << 8) | (bl_lvl >> 8));
 	if (panel->bl_config.bl_dcs_subtype)
@@ -846,6 +948,7 @@ int dsi_panel_update_backlight(struct dsi_panel *panel,
 	if (rc < 0)
 		DSI_ERR("failed to update dcs backlight:%d\n", bl_lvl);
 
+skip_51_write:
 skip_update_bl:
 	if (unlikely(panel->bl_config.lp_mode))
 		dsi->mode_flags = mode_flags;
@@ -2786,6 +2889,12 @@ const char *cmd_set_prop_map[DSI_CMD_SET_MAX] = {
 	"mi,mdss-dsi-dbi-command",
 	"mi,mdss-dsi-pwm-dbv-under-2nit-command",
 	"mi,mdss-dsi-pwm-dbv-over-2nit-command",
+	"mi,mdss-dsi-elvss-hbm-command",
+	"mi,mdss-dsi-elvss-low-command",
+	"mi,mdss-dsi-enter-peak-command",
+	"mi,mdss-dsi-exit-peak-command",
+	"qcom,mdss-dsi-timing-switch-transition-fps-command",
+	"qcom,mdss-dsi-timing-switch-transition-144-fps-command",
 #endif
 };
 
@@ -2906,6 +3015,12 @@ const char *cmd_set_state_map[DSI_CMD_SET_MAX] = {
 	"mi,mdss-dsi-dbi-command-state",
 	"mi,mdss-dsi-pwm-dbv-under-2nit-command-state",
 	"mi,mdss-dsi-pwm-dbv-over-2nit-command-state",
+	"mi,mdss-dsi-elvss-hbm-command-state",
+	"mi,mdss-dsi-elvss-low-command-state",
+	"mi,mdss-dsi-enter-peak-command-state",
+	"mi,mdss-dsi-exit-peak-command-state",
+	"qcom,mdss-dsi-timing-switch-transition-fps-command-state",
+	"qcom,mdss-dsi-timing-switch-transition-144-fps-command-state",
 };
 
 const char *cmd_set_update_map[DSI_CMD_UPDATE_MAX] = {
@@ -2928,6 +3043,9 @@ const char *cmd_set_update_map[DSI_CMD_UPDATE_MAX] = {
 	"mi,mdss-dsi-local-hbm-hlpm-white-110nit-command-update",
 	"mi,mdss-dsi-local-hbm-normal-green-500nit-command-update",
 	"mi,mdss-dsi-dbi-command-update",
+	"mi,mdss-dsi-exit-peak-command-update",
+	"mi,mdss-dsi-elvss-hbm-command-update",
+	"mi,mdss-dsi-elvss-low-command-update",
 #endif
 };
 
@@ -6001,7 +6119,8 @@ int dsi_panel_set_lp2(struct dsi_panel *panel)
  #ifdef MI_DISPLAY_MODIFY
 	if (panel->mi_cfg.panel_state == PANEL_STATE_DOZE_HIGH
 		|| panel->mi_cfg.panel_state == PANEL_STATE_DOZE_LOW) {
-		if (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA) {
+		if (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
 			if (panel->mi_cfg.panel_state == PANEL_STATE_DOZE_HIGH) {
 				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_SUSPEND_HBM, false);
 				if (rc)
@@ -6096,6 +6215,7 @@ int dsi_panel_set_nolp(struct dsi_panel *panel)
 		case P3_PANEL_PA:
 		case P11U_PANEL_PA:
 		case Q200_PANEL_PA:
+		case SONGYUAN_PANEL_PA:
 		case BYRON_PANEL_PA:
 			rc = mi_dsi_panel_set_nolp_locked(panel);
 			break;
@@ -6806,6 +6926,35 @@ int dsi_panel_switch(struct dsi_panel *panel)
 			rc = mi_dsi_panel_set_dbi_by_temperature_locked_Q200(panel, mi_cfg->feature_val[DISP_FEATURE_DBI]);
 			DISP_DEBUG("[%s] dbi setting, rc=[%d]\n", panel->type, rc);
 		}
+	} else if (mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
+		u32 last_fps = mi_cfg->last_refresh_rate;
+		u32 new_fps = panel->cur_mode->timing.refresh_rate;
+		if ((last_fps == 120 && new_fps == 90) ||
+			(last_fps == 90 && new_fps == 120) ||
+			(last_fps == 185 && new_fps == 165) ||
+			(last_fps == 165 && new_fps == 185)) {
+			DISP_INFO("[%s] transition fps strategy active: %u -> %u\n",
+				panel->name, last_fps, new_fps);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH_TRANSITION_FPS, false);
+			if (rc)
+				DSI_ERR("[%s] failed to send transition fps cmd, rc=%d\n",
+					panel->name, rc);
+		} else if ((last_fps == 185 && (new_fps == 120 || new_fps == 90 || new_fps == 60)) ||
+				   (last_fps == 165 && (new_fps == 120 || new_fps == 90 || new_fps == 60))) {
+			DISP_INFO("[%s] transition fps strategy 144 Hz: %u -> %u\n",
+				panel->name, last_fps, new_fps);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH_TRANSITION_144_FPS, false);
+			if (rc)
+				DSI_ERR("[%s] failed to send transition fps cmd, rc=%d\n",
+					panel->name, rc);
+		} else {
+			DISP_INFO("[%s] transition fps strategy skipped: %u -> %u\n",
+				panel->name, last_fps, new_fps);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH, false);
+			if (rc)
+				DSI_ERR("[%s] failed to send DSI_CMD_SET_TIMING_SWITCH cmds, rc=%d\n",
+					panel->name, rc);
+		}
 	} else {
 #endif
 		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH, false);
@@ -6823,7 +6972,8 @@ int dsi_panel_switch(struct dsi_panel *panel)
 	mi_cfg->last_fps_mode = mi_timing->ddic_mode;
 
 	if (mi_cfg->feature_val[DISP_FEATURE_DBI]) {
-		if ((mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA)) {
+		if (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
 			rc = mi_dsi_panel_csc_by_temper_comp_locked(panel,
 				mi_cfg->feature_val[DISP_FEATURE_DBI]);
 			DISP_DEBUG("[%s] mi_dsi_panel csc setting, rc=[%d]\n", panel->type, rc);
@@ -6882,7 +7032,8 @@ int dsi_panel_enable(struct dsi_panel *panel)
 	}
 
 	if (panel->mi_cfg.ddic_round_corner_enabled && (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
-		mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PB)) {
+		mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PB ||
+		mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA)) {
 #ifdef CONFIG_FACTORY_BUILD
 		rc = mi_dsi_panel_set_round_corner_locked(panel, false);
 		DISP_INFO("[%s] ddic round corner DSI_CMD_SET_MI_ROUND_CORNER_OFF \n", panel->type);
@@ -6926,7 +7077,8 @@ int dsi_panel_enable(struct dsi_panel *panel)
 	
 #ifdef MI_DISPLAY_MODIFY
 	if (panel->mi_cfg.ddic_round_corner_enabled && (mi_get_panel_id_by_dsi_panel(panel) != P11U_PANEL_PA &&
-		mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PB)) {
+		mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PB &&
+		mi_get_panel_id_by_dsi_panel(panel) != SONGYUAN_PANEL_PA)) {
 #ifdef CONFIG_FACTORY_BUILD
 		rc = mi_dsi_panel_set_round_corner_locked(panel, false);
 		DISP_INFO("[%s] ddic round corner DSI_CMD_SET_MI_ROUND_CORNER_OFF \n", panel->type);
@@ -6967,7 +7119,8 @@ int dsi_panel_enable(struct dsi_panel *panel)
 
 
 	if (panel->mi_cfg.feature_val[DISP_FEATURE_DBI]) {
-		if ((mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA)) {
+		if (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
 			rc = mi_dsi_panel_csc_by_temper_comp_locked(panel,
 				panel->mi_cfg.feature_val[DISP_FEATURE_DBI]);
 			DISP_DEBUG("[%s] mi_dsi_panel csc setting, rc=[%d]\n", panel->type, rc);

@@ -341,6 +341,12 @@ int mi_dsi_panel_parse_config(struct dsi_panel *panel)
 		mi_cfg->hbm_backlight_threshold = 8192;
 	DISP_DEBUG("panel hbm backlight threshold %d\n", mi_cfg->hbm_backlight_threshold);
 
+	rc = utils->read_u32(utils->data, "mi,panel-elvss-threshold", &mi_cfg->elvss_threshold);
+	if (rc)
+		mi_cfg->elvss_threshold = 0x1E78;
+	mi_cfg->elvss_peak_state = ELVSS_PEAK_STATE_LOW;
+	DISP_INFO("elvss threshold 0x%04X, init state LOW\n", mi_cfg->elvss_threshold);
+
 	mi_cfg->count_hbm_by_backlight = utils->read_bool(utils->data, "mi,panel-count-hbm-by-backlight-flag");
 	if (mi_cfg->count_hbm_by_backlight)
 		DISP_DEBUG("panel count hbm by backlight\n");

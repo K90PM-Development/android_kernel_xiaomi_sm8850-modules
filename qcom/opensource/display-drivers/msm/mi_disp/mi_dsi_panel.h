@@ -55,6 +55,12 @@ enum backlight_dimming_state {
 	STATE_ALL
 };
 
+enum elvss_peak_state {
+	ELVSS_PEAK_STATE_LOW = 0,	/* ELVSS -1.2V, 0x51 <= 0x1E78 */
+	ELVSS_PEAK_STATE_HBM,		/* ELVSS -2.5V, 0x1E79 <= 0x51 <= 0x3FFE */
+	ELVSS_PEAK_STATE_PEAK,		/* Peak mode,   0x51 == 0x3FFF */
+};
+
 enum panel_state {
 	PANEL_STATE_OFF = 0,
 	PANEL_STATE_ON,
@@ -222,6 +228,10 @@ struct mi_dsi_panel_cfg {
 
 	/*pwm dbv*/
 	u32 pwm_dbv_threshold;
+
+	/* elvss & peak */
+	u32 elvss_threshold;
+	enum elvss_peak_state elvss_peak_state;
 };
 
 struct panel_batch_info

@@ -1380,6 +1380,15 @@ int mi_dsi_update_51_mipi_cmd(struct dsi_panel *panel,
 	case DSI_CMD_SET_MI_DOZE_LBM:
 		cmd_update_index = DSI_CMD_SET_MI_DOZE_LBM_UPDATE;
 		break;
+	case DSI_CMD_SET_MI_EXIT_PEAK:
+		cmd_update_index = DSI_CMD_SET_MI_EXIT_PEAK_UPDATE;
+		break;
+	case DSI_CMD_SET_MI_ELVSS_HBM:
+		cmd_update_index = DSI_CMD_SET_MI_ELVSS_HBM_UPDATE;
+		break;
+	case DSI_CMD_SET_MI_ELVSS_LOW:
+		cmd_update_index = DSI_CMD_SET_MI_ELVSS_LOW_UPDATE;
+		break;
 	default:
 		DISP_ERROR("[%s] unsupport cmd %s\n",
 				panel->type, cmd_set_prop_map[type]);
@@ -1502,6 +1511,7 @@ int mi_dsi_panel_set_fp_unlock_state(struct dsi_panel *panel,
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P2_PANEL_PB ||
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P3_PANEL_PA ||
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P11U_PANEL_PA ||
+			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == SONGYUAN_PANEL_PA ||
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == BYRON_PANEL_PA) {
 			if (panel->mi_cfg.last_no_zero_bl_level < 412) {
 				mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_NOLP, update_bl);
@@ -2031,7 +2041,8 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 		break;
 	case DISP_FEATURE_DBI:
 		DISP_INFO("by temp gray_level:%d\n", ctl->feature_val);
-		if ((mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA)) {
+		if (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
 			rc = mi_dsi_panel_csc_by_temper_comp_locked(panel, ctl->feature_val);
 			DISP_DEBUG("[%s] csc setting, rc=[%d]\n", panel->type, rc);
 		}
@@ -2332,6 +2343,7 @@ int mi_dsi_panel_set_nolp_locked(struct dsi_panel *panel)
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P3_PANEL_PA ||
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P11U_PANEL_PA ||
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == Q200_PANEL_PA ||
+		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == SONGYUAN_PANEL_PA ||
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == BYRON_PANEL_PA){
 			update_bl = panel->mi_cfg.last_bl_level;
 	}
@@ -2468,7 +2480,8 @@ int mi_dsi_panel_csc_by_temper_comp_locked(struct dsi_panel *panel, int temp_val
 		return -EINVAL;
 	}
 	mi_cfg = &panel->mi_cfg;
-	if (mi_get_panel_id_by_dsi_panel(panel) != P11U_PANEL_PA) {
+	if (mi_get_panel_id_by_dsi_panel(panel) != P11U_PANEL_PA &&
+		mi_get_panel_id_by_dsi_panel(panel) != SONGYUAN_PANEL_PA) {
 		return rc;
 	}
 	if (temp_val < 32) {
