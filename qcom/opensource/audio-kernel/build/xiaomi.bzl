@@ -33,6 +33,10 @@ _XIAOMI_TARGETS = {
             "CONFIG_TARGET_PRODUCT_PUDDING",
         ],
     },
+    "songyuan": {
+        "modules": ["tfa98xx_dlkm"],
+        "config_options": ["CONFIG_TARGET_PRODUCT_SONGYUAN"],
+    },
 }
 
 def define_xiaomi_targets():

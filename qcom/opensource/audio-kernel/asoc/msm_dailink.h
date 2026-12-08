@@ -385,7 +385,7 @@ SND_SOC_DAILINK_DEFS(sep_mi2s_tx,
 	DAILINK_COMP_ARRAY(COMP_CODEC("msm-stub-codec.1", "msm-stub-tx")),
 	DAILINK_COMP_ARRAY(COMP_PLATFORM("snd-soc-dummy")));
 
-#if defined(CONFIG_TARGET_PRODUCT_MYRON)
+#if defined(CONFIG_TARGET_PRODUCT_MYRON) || defined(CONFIG_TARGET_PRODUCT_SONGYUAN)
 SND_SOC_DAILINK_DEFS(pri_tdm_rx_0,
 	DAILINK_COMP_ARRAY(COMP_CPU("snd-soc-dummy-dai")),
 	DAILINK_COMP_ARRAY(COMP_CODEC("tfa98xx.13-0034", "tfa98xx-aif-d-34"),

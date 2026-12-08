@@ -2781,9 +2781,11 @@ static int tfa98xx_mute(struct snd_soc_dai *dai, int mute, int stream)
 		 */
 		if (stream == SNDRV_PCM_STREAM_PLAYBACK) {
 			tfa98xx->pstream = 0;
+#ifndef CONFIG_TARGET_PRODUCT_SONGYUAN
 			if(gpio_is_valid(tfa98xx->spk_sw_gpio)){
 				gpio_direction_output(tfa98xx->spk_sw_gpio, 0);
 			}
+#endif
 		} else
 			tfa98xx->cstream = 0;
 	//	if (tfa98xx->pstream != 0 || tfa98xx->cstream != 0)
@@ -2809,6 +2811,7 @@ static int tfa98xx_mute(struct snd_soc_dai *dai, int mute, int stream)
 	else {
 		if (stream == SNDRV_PCM_STREAM_PLAYBACK){
 			tfa98xx->pstream = 1;
+#ifndef CONFIG_TARGET_PRODUCT_SONGYUAN
 			if(1 == tfa98xx_mixer_profile){
 				if(gpio_is_valid(tfa98xx->spk_sw_gpio)){
 					gpio_direction_output(tfa98xx->spk_sw_gpio, 1);
@@ -2818,6 +2821,7 @@ static int tfa98xx_mute(struct snd_soc_dai *dai, int mute, int stream)
 					gpio_direction_output(tfa98xx->spk_sw_gpio, 0);
 				}
 			}
+#endif
 		}
 		else{
 				tfa98xx->cstream = 1;
