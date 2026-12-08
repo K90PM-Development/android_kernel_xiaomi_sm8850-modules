@@ -1511,6 +1511,7 @@ int mi_dsi_panel_set_fp_unlock_state(struct dsi_panel *panel,
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P2_PANEL_PB ||
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P3_PANEL_PA ||
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P11U_PANEL_PA ||
+			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == ATHENS_PANEL_PA ||
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == SONGYUAN_PANEL_PA ||
 			mi_get_panel_id(panel->mi_cfg.mi_panel_id) == BYRON_PANEL_PA) {
 			if (panel->mi_cfg.last_no_zero_bl_level < 412) {
@@ -2042,6 +2043,7 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 	case DISP_FEATURE_DBI:
 		DISP_INFO("by temp gray_level:%d\n", ctl->feature_val);
 		if (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(panel) == ATHENS_PANEL_PA ||
 			mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
 			rc = mi_dsi_panel_csc_by_temper_comp_locked(panel, ctl->feature_val);
 			DISP_DEBUG("[%s] csc setting, rc=[%d]\n", panel->type, rc);
@@ -2343,6 +2345,7 @@ int mi_dsi_panel_set_nolp_locked(struct dsi_panel *panel)
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P3_PANEL_PA ||
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == P11U_PANEL_PA ||
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == Q200_PANEL_PA ||
+		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == ATHENS_PANEL_PA ||
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == SONGYUAN_PANEL_PA ||
 		mi_get_panel_id(panel->mi_cfg.mi_panel_id) == BYRON_PANEL_PA){
 			update_bl = panel->mi_cfg.last_bl_level;
@@ -2481,6 +2484,7 @@ int mi_dsi_panel_csc_by_temper_comp_locked(struct dsi_panel *panel, int temp_val
 	}
 	mi_cfg = &panel->mi_cfg;
 	if (mi_get_panel_id_by_dsi_panel(panel) != P11U_PANEL_PA &&
+		mi_get_panel_id_by_dsi_panel(panel) != ATHENS_PANEL_PA &&
 		mi_get_panel_id_by_dsi_panel(panel) != SONGYUAN_PANEL_PA) {
 		return rc;
 	}

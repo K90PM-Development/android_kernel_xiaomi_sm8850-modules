@@ -1684,6 +1684,7 @@ static void mi_display_pm_suspend_delayed_work_handler(struct kthread_work *work
 		rc = mipi_dsi_dcs_set_display_off(&dsi_panel->mipi_device);
 		if (mi_get_panel_id_by_dsi_panel(dsi_panel) == P2_PANEL_PB ||
 			mi_get_panel_id_by_dsi_panel(dsi_panel) == BYRON_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(dsi_panel) == ATHENS_PANEL_PA ||
 			mi_get_panel_id_by_dsi_panel(dsi_panel) == SONGYUAN_PANEL_PA) {
 			rc = mipi_dsi_dcs_enter_sleep_mode(&dsi_panel->mipi_device);
 		}

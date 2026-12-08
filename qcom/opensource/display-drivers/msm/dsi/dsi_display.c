@@ -9860,6 +9860,7 @@ int dsi_display_enable(struct dsi_display *display)
 			(display->panel->mi_cfg.feature_val[DISP_FEATURE_DBI] !=
 			display->panel->mi_cfg.real_dbi_state)) {
 			if (mi_get_panel_id_by_dsi_panel(display->panel) == P11U_PANEL_PA ||
+				mi_get_panel_id_by_dsi_panel(display->panel) == ATHENS_PANEL_PA ||
 				mi_get_panel_id_by_dsi_panel(display->panel) == SONGYUAN_PANEL_PA) {
 				rc = mi_dsi_panel_csc_by_temper_comp(display->panel,
 					display->panel->mi_cfg.feature_val[DISP_FEATURE_DBI]);

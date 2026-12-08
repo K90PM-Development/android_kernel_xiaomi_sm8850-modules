@@ -837,8 +837,9 @@ int dsi_panel_update_backlight(struct dsi_panel *panel,
 			DSI_ERR("failed to update dcs backlight cmd:%d\n", bl_lvl);
 	}
 
-	/* ELVSS & Peak three-state machine for SONGYUAN panel */
-	if (mi_get_panel_id(mi_cfg->mi_panel_id) == SONGYUAN_PANEL_PA) {
+	/* ELVSS & Peak three-state machine for SONGYUAN / ATHENS panel */
+	if (mi_get_panel_id(mi_cfg->mi_panel_id) == SONGYUAN_PANEL_PA ||
+	    mi_get_panel_id(mi_cfg->mi_panel_id) == ATHENS_PANEL_PA) {
 		enum elvss_peak_state cur_state = mi_cfg->elvss_peak_state;
 		enum elvss_peak_state target_state;
 		u32 threshold = mi_cfg->elvss_threshold ? mi_cfg->elvss_threshold : 0x1E78;
@@ -6120,6 +6121,7 @@ int dsi_panel_set_lp2(struct dsi_panel *panel)
 	if (panel->mi_cfg.panel_state == PANEL_STATE_DOZE_HIGH
 		|| panel->mi_cfg.panel_state == PANEL_STATE_DOZE_LOW) {
 		if (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(panel) == ATHENS_PANEL_PA ||
 			mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
 			if (panel->mi_cfg.panel_state == PANEL_STATE_DOZE_HIGH) {
 				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_SUSPEND_HBM, false);
@@ -6215,6 +6217,7 @@ int dsi_panel_set_nolp(struct dsi_panel *panel)
 		case P3_PANEL_PA:
 		case P11U_PANEL_PA:
 		case Q200_PANEL_PA:
+		case ATHENS_PANEL_PA:
 		case SONGYUAN_PANEL_PA:
 		case BYRON_PANEL_PA:
 			rc = mi_dsi_panel_set_nolp_locked(panel);
@@ -6926,7 +6929,8 @@ int dsi_panel_switch(struct dsi_panel *panel)
 			rc = mi_dsi_panel_set_dbi_by_temperature_locked_Q200(panel, mi_cfg->feature_val[DISP_FEATURE_DBI]);
 			DISP_DEBUG("[%s] dbi setting, rc=[%d]\n", panel->type, rc);
 		}
-	} else if (mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
+	} else if (mi_get_panel_id_by_dsi_panel(panel) == ATHENS_PANEL_PA ||
+		   mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
 		u32 last_fps = mi_cfg->last_refresh_rate;
 		u32 new_fps = panel->cur_mode->timing.refresh_rate;
 		if ((last_fps == 120 && new_fps == 90) ||
@@ -6973,6 +6977,7 @@ int dsi_panel_switch(struct dsi_panel *panel)
 
 	if (mi_cfg->feature_val[DISP_FEATURE_DBI]) {
 		if (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(panel) == ATHENS_PANEL_PA ||
 			mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
 			rc = mi_dsi_panel_csc_by_temper_comp_locked(panel,
 				mi_cfg->feature_val[DISP_FEATURE_DBI]);
@@ -7033,6 +7038,7 @@ int dsi_panel_enable(struct dsi_panel *panel)
 
 	if (panel->mi_cfg.ddic_round_corner_enabled && (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
 		mi_get_panel_id_by_dsi_panel(panel) == P2_PANEL_PB ||
+		mi_get_panel_id_by_dsi_panel(panel) == ATHENS_PANEL_PA ||
 		mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA)) {
 #ifdef CONFIG_FACTORY_BUILD
 		rc = mi_dsi_panel_set_round_corner_locked(panel, false);
@@ -7078,6 +7084,7 @@ int dsi_panel_enable(struct dsi_panel *panel)
 #ifdef MI_DISPLAY_MODIFY
 	if (panel->mi_cfg.ddic_round_corner_enabled && (mi_get_panel_id_by_dsi_panel(panel) != P11U_PANEL_PA &&
 		mi_get_panel_id_by_dsi_panel(panel) != P2_PANEL_PB &&
+		mi_get_panel_id_by_dsi_panel(panel) != ATHENS_PANEL_PA &&
 		mi_get_panel_id_by_dsi_panel(panel) != SONGYUAN_PANEL_PA)) {
 #ifdef CONFIG_FACTORY_BUILD
 		rc = mi_dsi_panel_set_round_corner_locked(panel, false);
@@ -7120,6 +7127,7 @@ int dsi_panel_enable(struct dsi_panel *panel)
 
 	if (panel->mi_cfg.feature_val[DISP_FEATURE_DBI]) {
 		if (mi_get_panel_id_by_dsi_panel(panel) == P11U_PANEL_PA ||
+			mi_get_panel_id_by_dsi_panel(panel) == ATHENS_PANEL_PA ||
 			mi_get_panel_id_by_dsi_panel(panel) == SONGYUAN_PANEL_PA) {
 			rc = mi_dsi_panel_csc_by_temper_comp_locked(panel,
 				panel->mi_cfg.feature_val[DISP_FEATURE_DBI]);
