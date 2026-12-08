@@ -4,6 +4,16 @@ load(":module_mgr.bzl", "define_target_modules")
 
 _XIAOMI_TARGETS = {
     # keep sorted
+    "athens": {
+        "modules": [
+            "sia91xx_dlkm",
+            "sia91xx_tuning_dlkm",
+        ],
+        "config_options": [
+            "CONFIG_SND_SOC_SIA91XX",
+            "CONFIG_TARGET_PRODUCT_ATHENS",
+        ],
+    },
     "byron": {
         "modules": ["tfa98xx_dlkm"],
         "config_options": ["CONFIG_TARGET_PRODUCT_BYRON"],

@@ -656,3 +656,28 @@ audio_modules.register(
     ],
     deps = [soc_label("%b/drivers/misc/miev")],
 )
+
+# >>>> SIA91XX MODULE <<<<
+audio_modules.register(
+    name = "sia91xx_dlkm",
+    path = ASOC_CODECS_PATH + "/sia91xx",
+    config_option = "CONFIG_SND_SOC_SIA91XX",
+    srcs = [
+        "sipa.c",
+        "sipa_91xx.c",
+        "sipa_aux_dev_if.c",
+        "sipa_parameter.c",
+        "sipa_regmap.c",
+    ],
+    deps = [soc_label("%b/drivers/misc/miev")],
+)
+
+audio_modules.register(
+    name = "sia91xx_tuning_dlkm",
+    path = ASOC_CODECS_PATH + "/sia91xx",
+    config_option = "CONFIG_SND_SOC_SIA91XX",
+    srcs = [
+        "sipa_tuning_if.c",
+        "sipa_tuning_misc.c",
+    ],
+)
