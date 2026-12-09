@@ -1653,7 +1653,7 @@ int fts_read_and_report_foddata(struct fts_ts_data *data)
             FTS_INFO("SingleTap detected but singletap not enabled, skip\n");
             break;
         }
-        if (driver_get_touch_mode(TOUCH_ID, Touch_Nonui_Mode) != 0) {
+        if (driver_get_touch_mode(TOUCH_ID, DATA_MODE_17) != 0) {
             FTS_INFO("nonui_status is one/two, don't report key goto\n");
             return 0;
         }
@@ -1685,12 +1685,12 @@ int fts_read_and_report_foddata(struct fts_ts_data *data)
                     data->point_id_changed = true;
             }
             data->finger_in_fod = true;
-            if (data->suspended && driver_get_touch_mode(TOUCH_ID, Touch_Fod_Enable) == 0) {
+            if (data->suspended && driver_get_touch_mode(TOUCH_ID, DATA_MODE_10) == 0) {
                 FTS_INFO("Panel off, don't report touch down event\n");
                 mutex_unlock(&data->report_mutex);
                 return 0;
             }
-            if (driver_get_touch_mode(TOUCH_ID, Touch_Nonui_Mode) == 2) {
+            if (driver_get_touch_mode(TOUCH_ID, DATA_MODE_17) == 2) {
                 FTS_INFO("nonui_status is two, don't report 152\n");
                 mutex_unlock(&data->report_mutex);
                 return 0;
@@ -1726,7 +1726,7 @@ int fts_read_and_report_foddata(struct fts_ts_data *data)
             FTS_INFO("Report_0x152 UP for FingerPrint\n");
             data->overlap_area = 0;
             if (!data->suspended) {
-                if (!driver_get_touch_mode(TOUCH_ID, Touch_Fod_Enable)) {
+                if (!driver_get_touch_mode(TOUCH_ID, DATA_MODE_10)) {
                     /* Turn off FOD enable in the CF register after fingerprint unlocking is successful and FOD finger is up */
                     fts_fod_reg_write(FTS_REG_GESTURE_FOD_ON, false);
                     FTS_INFO("Turn off FOD enable in the CF register successfully.\n");
@@ -3135,7 +3135,7 @@ static void fts_game_mode_update(long mode_update_flag, int mode_value[DATA_MODE
 
 #ifdef TOUCH_THP_SUPPORT
     if (fts_data->enable_touch_raw) {
-        temp_value = mode_value[Touch_Game_Mode];
+        temp_value = mode_value[DATA_MODE_0];
         if (fts_thp_ic_write_interfaces(SET_GAME_MODE_EN_TYPE, &temp_value, 1) < 0)
             FTS_ERROR("failed to send game mode: %d", temp_value);
         FTS_INFO("game mode status: %s", temp_value ? "ON" : "OFF");
@@ -3147,11 +3147,11 @@ static void fts_game_mode_update(long mode_update_flag, int mode_value[DATA_MODE
     }
 #endif
 
-    fts_data->is_expert_mode = mode_update_flag & (1 << Touch_Expert_Mode);
+    fts_data->is_expert_mode = mode_update_flag & (1 << DATA_MODE_6);
     if (fts_data->is_expert_mode)
         FTS_INFO("Enter Mode:Expert_Mode");
 
-    if (mode_value[Touch_Game_Mode] == 1) {
+    if (mode_value[DATA_MODE_0] == 1) {
         FTS_INFO("Mode:Game_Mode  Game_Mode_status = 1");
         /* Enable instantaneous sampling */
         fts_switch_report_rate(fts_data, true); /* Touch_Super_Report */
@@ -3159,7 +3159,7 @@ static void fts_game_mode_update(long mode_update_flag, int mode_value[DATA_MODE
         fts_switch_report_rate(fts_data, false); /* Touch_Super_Report */
     }
 
-    for (mode = 0; mode <= Touch_Panel_Orientation; mode++) {
+    for (mode = 0; mode <= DATA_MODE_8; mode++) {
         touch_mode[mode][SET_CUR_VALUE] = mode_value[mode];
 
         if (touch_mode[mode][SET_CUR_VALUE] > touch_mode[mode][GET_MAX_VALUE]) {
@@ -3297,8 +3297,8 @@ static void fts_restore_mode_value(int mode, int value_type)
 static void fts_restore_normal_mode(void)
 {
     int i;
-    for (i = 0; i <= Touch_Panel_Orientation; i++) {
-        if (i != Touch_Panel_Orientation)
+    for (i = 0; i <= DATA_MODE_8; i++) {
+        if (i != DATA_MODE_8)
             fts_restore_mode_value(i, GET_DEF_VALUE);
     }
 }
@@ -3307,12 +3307,12 @@ static void fts_config_game_mode_cmd(struct fts_ts_data *ts_data, u8 *cmd, bool 
 {
     int temp_value;
     struct fts_ts_platform_data *pdata = ts_data->pdata;
-    temp_value = touch_mode[Touch_Game_Mode][SET_CUR_VALUE];
+    temp_value = touch_mode[DATA_MODE_0][SET_CUR_VALUE];
     cmd[1] = (u8)(temp_value);
-    temp_value = touch_mode[Touch_Active_MODE][SET_CUR_VALUE];
+    temp_value = touch_mode[DATA_MODE_1][SET_CUR_VALUE];
     cmd[2] = (u8)(temp_value ? 30 : 3);
     if (is_expert_mode) {
-        temp_value = touch_mode[Touch_Expert_Mode][SET_CUR_VALUE];
+        temp_value = touch_mode[DATA_MODE_6][SET_CUR_VALUE];
         if (temp_value < 1) {
             FTS_ERROR("expert mode value %d invalid", temp_value);
             return;
@@ -3322,25 +3322,25 @@ static void fts_config_game_mode_cmd(struct fts_ts_data *ts_data, u8 *cmd, bool 
         cmd[5] = (u8)(*(pdata->touch_expert_array + (temp_value - 1) * 4 + 2));
         cmd[6] = (u8)(*(pdata->touch_expert_array + (temp_value - 1) * 4 + 3));
     } else {
-        temp_value = touch_mode[Touch_Tolerance][SET_CUR_VALUE];
+        temp_value = touch_mode[DATA_MODE_3][SET_CUR_VALUE];
         if (temp_value < 1) {
             FTS_ERROR("tolerance value %d invalid", temp_value);
             return;
         }
         cmd[3] = (u8)(*(pdata->touch_range_array + temp_value - 1));
-        temp_value = touch_mode[Touch_UP_THRESHOLD][SET_CUR_VALUE];
+        temp_value = touch_mode[DATA_MODE_2][SET_CUR_VALUE];
         if (temp_value < 1) {
             FTS_ERROR("up threshold value %d invalid", temp_value);
             return;
         }
         cmd[4] = (u8)(*(pdata->touch_range_array + temp_value - 1));
-        temp_value = touch_mode[Touch_Aim_Sensitivity][SET_CUR_VALUE];
+        temp_value = touch_mode[DATA_MODE_4][SET_CUR_VALUE];
         if (temp_value < 1) {
             FTS_ERROR("aim sensitivity value %d invalid", temp_value);
             return;
         }
         cmd[5] = (u8)(*(pdata->touch_range_array + temp_value - 1));
-        temp_value = touch_mode[Touch_Tap_Stability][SET_CUR_VALUE];
+        temp_value = touch_mode[DATA_MODE_5][SET_CUR_VALUE];
         if (temp_value < 1) {
             FTS_ERROR("tap stability value %d invalid", temp_value);
             return;
@@ -3377,8 +3377,8 @@ static void fts_update_touchmode_data(struct fts_ts_data *ts_data)
     } else {
         FTS_INFO("update game mode cmd: %02X,%02X,%02X,%02X,%02X,%02X,%02X",
                  cmd[0], cmd[1], cmd[2], cmd[3], cmd[4], cmd[5], cmd[6]);
-        for (mode = Touch_Game_Mode; mode <= Touch_Expert_Mode; mode++) {
-            if (mode == Touch_Game_Mode &&
+        for (mode = DATA_MODE_0; mode <= DATA_MODE_6; mode++) {
+            if (mode == DATA_MODE_0 &&
                 (touch_mode[mode][GET_CUR_VALUE] != touch_mode[mode][SET_CUR_VALUE])) {
                 game_mode_state_change = true;
                 fts_data->gamemode_enabled = touch_mode[mode][SET_CUR_VALUE];
@@ -3386,7 +3386,7 @@ static void fts_update_touchmode_data(struct fts_ts_data *ts_data)
             touch_mode[mode][GET_CUR_VALUE] = touch_mode[mode][SET_CUR_VALUE];
         }
     }
-    mode = Touch_Panel_Orientation;
+    mode = DATA_MODE_8;
     mode_set_value = touch_mode[mode][SET_CUR_VALUE];
     if (mode_set_value != touch_mode[mode][GET_CUR_VALUE] ||
         game_mode_state_change) {
@@ -3411,7 +3411,7 @@ static void fts_update_touchmode_data(struct fts_ts_data *ts_data)
             touch_mode[mode][GET_CUR_VALUE] = touch_mode[mode][SET_CUR_VALUE];
         }
     }
-    mode = Touch_Edge_Filter;
+    mode = DATA_MODE_7;
     mode_set_value = touch_mode[mode][SET_CUR_VALUE];
     if (mode_set_value != touch_mode[mode][GET_CUR_VALUE]) {
         mode_addr = FTS_REG_EDGE_FILTER_LEVEL;
@@ -3795,25 +3795,25 @@ static void fts_set_cur_value(int mode_input, int *value_input)
 #endif
 
     switch (mode) {
-    case Touch_Boost_EN:
+    case DATA_MODE_52:
         FTS_INFO("notify hal to boost");
-        add_common_data_to_buf(0, SET_CUR_VALUE, Touch_GAMETURBOTOOL_FOLLOWUP, 1, &touch_boost);
+        add_common_data_to_buf(0, SET_CUR_VALUE, DATA_MODE_178, 1, &touch_boost);
         break;
-    case Touch_Empty_Int:
+    case DATA_MODE_53:
         fts_htc_enable_empty_int(!!value);
         break;
-    case THP_LOCK_SCAN_MODE:
+    case DATA_MODE_62:
         fts_htc_enter_idle(value_input);
         break;
-    case THP_FOD_DOWNUP_CTL:
+    case DATA_MODE_63:
         if (fts_data->enable_touch_raw)
             fts_set_fod_downup(fts_data, value);
         break;
-    case THP_HAL_INIT_READY:
+    case DATA_MODE_66:
         FTS_INFO("hal init ready.");
         schedule_delayed_work(&fts_data->thp_signal_work, 1 * HZ);
         break;
-    case THP_HAL_REPORT_RATE:
+    case DATA_MODE_73:
         /*
          * Default (Non-game state and non-tui state): 120Hz
          *   Manual switching command: adb shell "echo 0130078 > /sys/devices/platform/soc/11016000.spi6/spi_master/spi6/spi6.0/fts_htc_cmd"
@@ -3824,53 +3824,54 @@ static void fts_set_cur_value(int mode_input, int *value_input)
         if (fts_thp_ic_write_interfaces(SET_REPORT_RATE_TYPE, &value, 2) < 0)
             FTS_ERROR("Failed to switch Report_Rate to %d Hz", value);
         break;
-    case THP_IDLE_BASALINE_UPDATE:
+    case DATA_MODE_133:
         fts_htc_update_idle_baseline();
         break;
 #if defined(TOUCH_THP_SUPPORT) && defined(TOUCH_DUMP_TIC_SUPPORT)
-    case Touch_THP_Dump:
+    case DATA_MODE_138:
         if (value == DUMP_OFF || value == DUMP_ON) {
             FTS_DEBUG("change dump state(%d) as %d", fts_data->dump_type, value);
             fts_data->dump_type = value;
         }
         break;
-    case Touch_Test_Test_Mode:
+    case DATA_MODE_139:
         if (value > 0) {
             fts_data->dump_type = DUMP_ON;
         } else {
             fts_data->dump_type = DUMP_OFF;
         }
         break;
-    case Touch_Force_Tic_Dump:
+    case DATA_MODE_140:
         fts_data->force_tic_dump = !!value;
         FTS_INFO("force_tic_dump set to %d", fts_data->force_tic_dump);
         break;
 #endif /* TOUCH_THP_SUPPORT */ /* TOUCH_DUMP_TIC_SUPPORT */
-    case THP_IDLE_THD:
+    case DATA_MODE_146:
         if (fts_data->enable_touch_raw)
             fts_set_idle_threshold(value);
         break;
-    case THP_BASE_STATUS: //no nothing, eliminate warning log
+    case DATA_MODE_153: //no nothing, eliminate warning log
         break;
-    case THP_GLOVE_STATUS:
+    case DATA_MODE_154:
         fts_htc_enter_glove(value_input);
         break;
-    case THP_IC_FREQ_HOPPING:
+    case DATA_MODE_160:
         fts_htc_set_freq_hopping(value);
         break;
-    case THP_NORMALIZE_STUDY_SCAN:
+    case DATA_MODE_130:
+    case DATA_MODE_164:
         fts_htc_set_normalize_study(value);
         break;
-    case THP_IC_CALIBRATION:
+    case DATA_MODE_161:
         fts_htc_set_calibration(value);
         break;
-    case THP_IC_DOUBLE_SCAN:
+    case DATA_MODE_163:
         fts_htc_set_double_scan(value);
         break;
-    case THP_IC_GESTRUE_FEEDBACK:
+    case DATA_MODE_165:
         fts_htc_set_gesture_feedback(value);
         break;
-    case THP_HAL_IDLE_RATE:
+    case DATA_MODE_174:
         /*
          * Default (Non-game state and non-tui state): idle-240Hz 5s + idle-120Hz others
          *   Manual switching command: adb shell "echo 01100F0 > /sys/devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a88000.spi/spi_master/spi0/spi0.0/fts_htc_cmd"
@@ -3882,11 +3883,11 @@ static void fts_set_cur_value(int mode_input, int *value_input)
         else
             fts_data->idle_rate_status = value;
         break;
-    case TOUCH_FINGERPRINT_AUTHSTATE:
+    case DATA_MODE_41:
         fts_data->fingerprint_authstate = value;
         break;
 #ifdef FOCAL_GESTURE_DEBUG_SUPPORT
-    case Touch_Gesture_Debug_Mode: {
+    case DATA_MODE_45: {
         u8 new_mode;
         FTS_INFO("set gesture debug mode: XX=%d", value);
         /*
@@ -3939,13 +3940,13 @@ static void fts_set_cur_value(int mode_input, int *value_input)
 static void fts_reset_mode(common_data_t *common_data)
 {
     int mode = common_data->mode;
-    if (mode == Touch_Game_Mode) {
+    if (mode == DATA_MODE_0) {
         fts_restore_normal_mode();
         fts_data->gamemode_enabled = false;
         fts_data->is_expert_mode = false;
         /* Disable instantaneous sampling */
         fts_write_reg(0x8E, false);
-    } else if (mode < Touch_Report_Rate)
+    } else if (mode < DATA_MODE_9)
         fts_restore_mode_value(mode, GET_DEF_VALUE);
     else
         FTS_ERROR("mode:%d don't support", mode);
@@ -4116,9 +4117,9 @@ static void fts_fod_status_recovery(struct fts_ts_data *ts_data)
 static void fts_game_mode_recovery(struct fts_ts_data *ts_data)
 {
     /* use default value */
-    touch_mode[Touch_Game_Mode][GET_CUR_VALUE] = touch_mode[Touch_Game_Mode][GET_DEF_VALUE];
-    touch_mode[Touch_Panel_Orientation][GET_CUR_VALUE] = touch_mode[Touch_Panel_Orientation][GET_DEF_VALUE];
-    touch_mode[Touch_Edge_Filter][GET_CUR_VALUE] = touch_mode[Touch_Edge_Filter][GET_DEF_VALUE];
+    touch_mode[DATA_MODE_0][GET_CUR_VALUE] = touch_mode[DATA_MODE_0][GET_DEF_VALUE];
+    touch_mode[DATA_MODE_8][GET_CUR_VALUE] = touch_mode[DATA_MODE_8][GET_DEF_VALUE];
+    touch_mode[DATA_MODE_7][GET_CUR_VALUE] = touch_mode[DATA_MODE_7][GET_DEF_VALUE];
     fts_update_touchmode_data(ts_data);
 }
 
@@ -4136,59 +4137,59 @@ static void fts_init_touchmode_data(struct fts_ts_data *ts_data)
 {
     struct fts_ts_platform_data *pdata = ts_data->pdata;
     /* Touch Game Mode Switch */
-    touch_mode[Touch_Game_Mode][GET_MAX_VALUE] = 1;
-    touch_mode[Touch_Game_Mode][GET_MIN_VALUE] = 0;
-    touch_mode[Touch_Game_Mode][GET_DEF_VALUE] = 0;
-    touch_mode[Touch_Game_Mode][SET_CUR_VALUE] = 0;
-    touch_mode[Touch_Game_Mode][GET_CUR_VALUE] = 0;
+    touch_mode[DATA_MODE_0][GET_MAX_VALUE] = 1;
+    touch_mode[DATA_MODE_0][GET_MIN_VALUE] = 0;
+    touch_mode[DATA_MODE_0][GET_DEF_VALUE] = 0;
+    touch_mode[DATA_MODE_0][SET_CUR_VALUE] = 0;
+    touch_mode[DATA_MODE_0][GET_CUR_VALUE] = 0;
     /* Acitve Mode */
-    touch_mode[Touch_Active_MODE][GET_MAX_VALUE] = 1;
-    touch_mode[Touch_Active_MODE][GET_MIN_VALUE] = 0;
-    touch_mode[Touch_Active_MODE][GET_DEF_VALUE] = 0;
-    touch_mode[Touch_Active_MODE][SET_CUR_VALUE] = 0;
-    touch_mode[Touch_Active_MODE][GET_CUR_VALUE] = 0;
+    touch_mode[DATA_MODE_1][GET_MAX_VALUE] = 1;
+    touch_mode[DATA_MODE_1][GET_MIN_VALUE] = 0;
+    touch_mode[DATA_MODE_1][GET_DEF_VALUE] = 0;
+    touch_mode[DATA_MODE_1][SET_CUR_VALUE] = 0;
+    touch_mode[DATA_MODE_1][GET_CUR_VALUE] = 0;
     /* UP_THRESHOLD */
-    touch_mode[Touch_UP_THRESHOLD][GET_MAX_VALUE] = 5;
-    touch_mode[Touch_UP_THRESHOLD][GET_MIN_VALUE] = 1;
-    touch_mode[Touch_UP_THRESHOLD][GET_DEF_VALUE] = pdata->touch_def_array[0];
-    touch_mode[Touch_UP_THRESHOLD][SET_CUR_VALUE] = pdata->touch_def_array[0];
-    touch_mode[Touch_UP_THRESHOLD][GET_CUR_VALUE] = pdata->touch_def_array[0];
+    touch_mode[DATA_MODE_2][GET_MAX_VALUE] = 5;
+    touch_mode[DATA_MODE_2][GET_MIN_VALUE] = 1;
+    touch_mode[DATA_MODE_2][GET_DEF_VALUE] = pdata->touch_def_array[0];
+    touch_mode[DATA_MODE_2][SET_CUR_VALUE] = pdata->touch_def_array[0];
+    touch_mode[DATA_MODE_2][GET_CUR_VALUE] = pdata->touch_def_array[0];
     /* Tolerance */
-    touch_mode[Touch_Tolerance][GET_MAX_VALUE] = 5;
-    touch_mode[Touch_Tolerance][GET_MIN_VALUE] = 1;
-    touch_mode[Touch_Tolerance][GET_DEF_VALUE] = pdata->touch_def_array[1];
-    touch_mode[Touch_Tolerance][SET_CUR_VALUE] = pdata->touch_def_array[1];
-    touch_mode[Touch_Tolerance][GET_CUR_VALUE] = pdata->touch_def_array[1];
+    touch_mode[DATA_MODE_3][GET_MAX_VALUE] = 5;
+    touch_mode[DATA_MODE_3][GET_MIN_VALUE] = 1;
+    touch_mode[DATA_MODE_3][GET_DEF_VALUE] = pdata->touch_def_array[1];
+    touch_mode[DATA_MODE_3][SET_CUR_VALUE] = pdata->touch_def_array[1];
+    touch_mode[DATA_MODE_3][GET_CUR_VALUE] = pdata->touch_def_array[1];
     /* Aim_Sensitivity */
-    touch_mode[Touch_Aim_Sensitivity][GET_MAX_VALUE] = 5;
-    touch_mode[Touch_Aim_Sensitivity][GET_MIN_VALUE] = 1;
-    touch_mode[Touch_Aim_Sensitivity][GET_DEF_VALUE] = pdata->touch_def_array[2];
-    touch_mode[Touch_Aim_Sensitivity][SET_CUR_VALUE] = pdata->touch_def_array[2];
-    touch_mode[Touch_Aim_Sensitivity][GET_CUR_VALUE] = pdata->touch_def_array[2];
+    touch_mode[DATA_MODE_4][GET_MAX_VALUE] = 5;
+    touch_mode[DATA_MODE_4][GET_MIN_VALUE] = 1;
+    touch_mode[DATA_MODE_4][GET_DEF_VALUE] = pdata->touch_def_array[2];
+    touch_mode[DATA_MODE_4][SET_CUR_VALUE] = pdata->touch_def_array[2];
+    touch_mode[DATA_MODE_4][GET_CUR_VALUE] = pdata->touch_def_array[2];
     /* Tap_Stability */
-    touch_mode[Touch_Tap_Stability][GET_MAX_VALUE] = 5;
-    touch_mode[Touch_Tap_Stability][GET_MIN_VALUE] = 1;
-    touch_mode[Touch_Tap_Stability][GET_DEF_VALUE] = pdata->touch_def_array[3];
-    touch_mode[Touch_Tap_Stability][SET_CUR_VALUE] = pdata->touch_def_array[3];
-    touch_mode[Touch_Tap_Stability][GET_CUR_VALUE] = pdata->touch_def_array[3];
+    touch_mode[DATA_MODE_5][GET_MAX_VALUE] = 5;
+    touch_mode[DATA_MODE_5][GET_MIN_VALUE] = 1;
+    touch_mode[DATA_MODE_5][GET_DEF_VALUE] = pdata->touch_def_array[3];
+    touch_mode[DATA_MODE_5][SET_CUR_VALUE] = pdata->touch_def_array[3];
+    touch_mode[DATA_MODE_5][GET_CUR_VALUE] = pdata->touch_def_array[3];
     /* panel orientation */
-    touch_mode[Touch_Panel_Orientation][GET_MAX_VALUE] = 3;
-    touch_mode[Touch_Panel_Orientation][GET_MIN_VALUE] = 0;
-    touch_mode[Touch_Panel_Orientation][GET_DEF_VALUE] = 0;
-    touch_mode[Touch_Panel_Orientation][SET_CUR_VALUE] = 0;
-    touch_mode[Touch_Panel_Orientation][GET_CUR_VALUE] = 0;
+    touch_mode[DATA_MODE_8][GET_MAX_VALUE] = 3;
+    touch_mode[DATA_MODE_8][GET_MIN_VALUE] = 0;
+    touch_mode[DATA_MODE_8][GET_DEF_VALUE] = 0;
+    touch_mode[DATA_MODE_8][SET_CUR_VALUE] = 0;
+    touch_mode[DATA_MODE_8][GET_CUR_VALUE] = 0;
     /* Expert_Mode */
-    touch_mode[Touch_Expert_Mode][GET_MAX_VALUE] = 3;
-    touch_mode[Touch_Expert_Mode][GET_MIN_VALUE] = 1;
-    touch_mode[Touch_Expert_Mode][GET_DEF_VALUE] = 1;
-    touch_mode[Touch_Expert_Mode][SET_CUR_VALUE] = 1;
-    touch_mode[Touch_Expert_Mode][GET_CUR_VALUE] = 1;
+    touch_mode[DATA_MODE_6][GET_MAX_VALUE] = 3;
+    touch_mode[DATA_MODE_6][GET_MIN_VALUE] = 1;
+    touch_mode[DATA_MODE_6][GET_DEF_VALUE] = 1;
+    touch_mode[DATA_MODE_6][SET_CUR_VALUE] = 1;
+    touch_mode[DATA_MODE_6][GET_CUR_VALUE] = 1;
     /* edge filter area */
-    touch_mode[Touch_Edge_Filter][GET_MAX_VALUE] = 3;
-    touch_mode[Touch_Edge_Filter][GET_MIN_VALUE] = 0;
-    touch_mode[Touch_Edge_Filter][GET_DEF_VALUE] = 2;
-    touch_mode[Touch_Edge_Filter][SET_CUR_VALUE] = 2;
-    touch_mode[Touch_Edge_Filter][GET_CUR_VALUE] = 2;
+    touch_mode[DATA_MODE_7][GET_MAX_VALUE] = 3;
+    touch_mode[DATA_MODE_7][GET_MIN_VALUE] = 0;
+    touch_mode[DATA_MODE_7][GET_DEF_VALUE] = 2;
+    touch_mode[DATA_MODE_7][SET_CUR_VALUE] = 2;
+    touch_mode[DATA_MODE_7][GET_CUR_VALUE] = 2;
     FTS_INFO("touchfeature value init done");
 }
 
@@ -5243,7 +5244,7 @@ void fts_thp_signal_work(struct work_struct *work)
     {
         int fod_en = 1;
         FTS_INFO("notify fod enable to hal");
-        add_common_data_to_buf(0, SET_CUR_VALUE, Touch_Fod_Enable, 1, &fod_en);
+        add_common_data_to_buf(0, SET_CUR_VALUE, DATA_MODE_10, 1, &fod_en);
     }
 #endif
 }
@@ -5397,10 +5398,10 @@ int fts_ts_probe_entry(struct fts_ts_data *ts_data)
 #endif
 
 #ifdef CONFIG_FACTORY_BUILD
-    set_touch_mode(Touch_Fod_Enable, 1);
+    set_touch_mode(DATA_MODE_10, 1);
     fts_data->test_state = false;
 #else
-    set_touch_mode(Touch_Fod_Enable, 0);
+    set_touch_mode(DATA_MODE_10, 0);
 #endif
 
 #if FTS_TEST_EN
