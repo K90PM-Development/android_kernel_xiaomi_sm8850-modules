@@ -70,6 +70,42 @@
 #include "focaltech_common.h"
 #include "../xiaomi/xiaomi_touch_type_common.h"
 #include "../xiaomi/xiaomi_touch.h"
+
+#define Touch_Game_Mode                 DATA_MODE_0
+#define Touch_Active_MODE               DATA_MODE_1
+#define Touch_UP_THRESHOLD              DATA_MODE_2
+#define Touch_Tolerance                 DATA_MODE_3
+#define Touch_Aim_Sensitivity           DATA_MODE_4
+#define Touch_Tap_Stability             DATA_MODE_5
+#define Touch_Expert_Mode               DATA_MODE_6
+#define Touch_Edge_Filter               DATA_MODE_7
+#define Touch_Panel_Orientation         DATA_MODE_8
+#define Touch_Report_Rate               DATA_MODE_9
+#define Touch_Fod_Enable                DATA_MODE_10
+#define Touch_Nonui_Mode                DATA_MODE_17
+#define TOUCH_FINGERPRINT_AUTHSTATE     DATA_MODE_41
+#define Touch_Gesture_Debug_Mode        DATA_MODE_45
+#define Touch_Boost_EN                  DATA_MODE_52
+#define Touch_Empty_Int                 DATA_MODE_53
+#define THP_LOCK_SCAN_MODE              DATA_MODE_62
+#define THP_FOD_DOWNUP_CTL              DATA_MODE_63
+#define THP_HAL_INIT_READY              DATA_MODE_66
+#define THP_HAL_REPORT_RATE             DATA_MODE_73
+#define THP_NORMALIZE_STUDY_SCAN        DATA_MODE_130
+#define THP_IDLE_BASALINE_UPDATE        DATA_MODE_133
+#define Touch_Test_Test_Mode            DATA_MODE_136
+#define Touch_THP_Dump                  DATA_MODE_138
+#define THP_IDLE_THD                    DATA_MODE_146
+#define THP_BASE_STATUS                 DATA_MODE_153
+#define THP_GLOVE_STATUS                DATA_MODE_154
+#define THP_IC_FREQ_HOPPING             DATA_MODE_160
+#define THP_IC_CALIBRATION              DATA_MODE_161
+#define THP_IC_DOUBLE_SCAN              DATA_MODE_163
+#define THP_IC_GESTRUE_FEEDBACK         DATA_MODE_165
+#define THP_HAL_IDLE_RATE               DATA_MODE_174
+#define Touch_Force_Tic_Dump            (DATA_MODE_1000 + 119)
+#define Touch_GAMETURBOTOOL_FOLLOWUP    DATA_MODE_178
+
 #include "./focaltech_test/focaltech_test.h"
 
 /*****************************************************************************
