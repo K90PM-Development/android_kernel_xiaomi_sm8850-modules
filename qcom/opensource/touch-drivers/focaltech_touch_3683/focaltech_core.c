@@ -729,6 +729,7 @@ void fts_release_all_finger(void)
 #ifdef FTS_TOUCHSCREEN_FOD
 	fts_data->finger_in_fod = false;
 	fts_data->overlap_area = 0;
+	update_fod_press_status(0);
 	FTS_INFO("%s : finger_in_fod = %d", __func__, fts_data->finger_in_fod);
 #endif
 
