@@ -1,4 +1,5 @@
 # Importing to touch module entry api from touch_modules_build.bzl to define module entried for touch drivers
+load(":repo_paths.bzl", "modules_label")
 load(":touch_modules_build.bzl", "touch_module_entry")
 
 # Importing the touch driver headers defined in BUILD.bazel
@@ -358,5 +359,29 @@ module_entry(
     ],
     deps = [
             "xiaomi_touch",
+    ],
+)
+
+#define ddk_module() for nt38773_touch
+module_entry(
+    name = "nt38773_touch",
+    config_option = "CONFIG_TOUCHSCREEN_NT38773",
+    srcs = [
+            "nt38773_touch/nt387xx_ext_proc.c",
+            "nt38773_touch/nt387xx_fw_update.c",
+            "nt38773_touch/nt387xx_selftest.c",
+            "nt38773_touch/nt387xx.c",
+    ],
+    deps = [
+            "xiaomi_touch",
+            modules_label("qcom/opensource/display-drivers:%b_msm_drm"),
+    ],
+    local_defines = [
+            "CONFIG_TOUCHSCREEN_NT36xxx_HOSTDL_SPI",
+            "CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE",
+            "CONFIG_TOUCHSCREEN_NVT_DEBUG_FS",
+            "CONFIG_TOUCHSCREEN_SUPPORT_NEW_GAME_MODE",
+            "TOUCH_THERMAL_TEMPERATURE",
+            "TOUCH_FOD_SUPPORT",
     ],
 )

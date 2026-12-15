@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+TOUCH_PRODUCT:=p3
+
+$(info [$(TOUCH_PRODUCT)-tp-nt38773:Kbuild] TOUCH_ROOT:$(TOUCH_ROOT),TOUCHFEATURE_ROOT:$(TOUCHFEATURE_ROOT))
+
+LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
+
+ifneq ($(TOUCHFEATURE_ROOT),)
+	-include $(TOUCHFEATURE_ROOT)/../config/xiaomi_touch.conf
+	LINUXINCLUDE += -include $(TOUCHFEATURE_ROOT)/../config/xiaomi_touch.h
+	ifeq (y, $(strip $(CONFIG_FACTORY_BUILD)))
+		LINUXINCLUDE += -include $(TOUCHFEATURE_ROOT)/../config/xiaomi_touch_factory.h
+	endif
+	KBUILD_CPPFLAGS += -DTOUCH_FOD_SUPPORT
+endif
+
+LINUX_INC +=	-Iinclude/linux \
+		-Iinclude/linux/drm
+
+LINUX_INC +=	-I$(TOUCH_ROOT)
+
+CDEFINES +=	-Wall\
+	-Werror\
+	-D__linux__
+
+KBUILD_CPPFLAGS += $(CDEFINES)
+
+ccflags-y += $(LINUX_INC)
+
+ifeq ($(call cc-option-yn, -Wmaybe-uninitialized),y)
+EXTRA_CFLAGS += -Wmaybe-uninitialized
+endif
+
+ifeq ($(call cc-option-yn, -Wheader-guard),y)
+EXTRA_CFLAGS += -Wheader-guard
+endif
+
+obj-m := nt38773_touch.o
+nt38773_touch-y := \
+	nt387xx_ext_proc.o \
+	nt387xx_fw_update.o \
+	nt387xx_selftest.o \
+	nt387xx.o

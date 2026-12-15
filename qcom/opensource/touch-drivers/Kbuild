@@ -469,4 +469,14 @@ ifeq ($(CONFIG_TOUCHSCREEN_FOCALTECH_3685G), y)
 	obj-$(CONFIG_MSM_TOUCH) += focaltech_touch_3685g.o
 endif
 
+ifeq ($(CONFIG_TOUCHSCREEN_NT38773), y)
+	nt38773_touch-y := \
+		nt38773_touch/nt387xx_ext_proc.o \
+		nt38773_touch/nt387xx_fw_update.o \
+		nt38773_touch/nt387xx_selftest.o \
+		nt38773_touch/nt387xx.o
+
+	obj-$(CONFIG_MSM_TOUCH) += nt38773_touch.o
+endif
+
 CDEFINES += -DBUILD_TIMESTAMP=\"$(shell date -u +'%Y-%m-%dT%H:%M:%SZ')\"

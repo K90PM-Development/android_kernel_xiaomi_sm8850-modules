@@ -3,13 +3,14 @@ load("//build/kernel/kleaf:kernel.bzl", "ddk_module", "ddk_submodule", "kernel_m
 load("@rules_pkg//pkg:install.bzl", "pkg_install")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 
-def _register_module_to_map(module_map, name, path, config_option, srcs, deps):
+def _register_module_to_map(module_map, name, path, config_option, srcs, deps, local_defines):
     module = struct(
         name = name,
         path = path,
         srcs = srcs,
         deps = deps,
         config_option = config_option,
+        local_defines = local_defines,
     )
 
     module_map[name] = module
@@ -34,8 +35,8 @@ def _get_kernel_build_module_srcs(module, options, formatter):
 def touch_module_entry(hdrs = []):
     module_map = {}
 
-    def register(name, path = None, config_option = [], srcs = [], config_srcs = None, deps = None):
-        _register_module_to_map(module_map, name, path, config_option, srcs, deps)
+    def register(name, path = None, config_option = [], srcs = [], config_srcs = None, deps = None, local_defines = []):
+        _register_module_to_map(module_map, name, path, config_option, srcs, deps, local_defines)
 
     return struct(
         register = register,
@@ -77,7 +78,10 @@ def define_target_variant_modules(target, variant, registry, modules, config_opt
 
         if module.deps:
             for dep in module.deps:
-                module_dep.append("{}_{}".format(kernel_build, dep))
+                if dep.startswith("//"):
+                    module_dep.append(formatter(dep))
+                else:
+                    module_dep.append("{}_{}".format(kernel_build, dep))
 
         ddk_module(
             name = rule_name,
@@ -85,7 +89,7 @@ def define_target_variant_modules(target, variant, registry, modules, config_opt
             out = "{}.ko".format(module.name),
             kernel_build = kernel_build_label,
             deps = deps + module_dep + registry.hdrs,
-            local_defines = options.keys(),
+            local_defines = options.keys() + module.local_defines,
         )
 
         all_module_rules.append(rule_name)
