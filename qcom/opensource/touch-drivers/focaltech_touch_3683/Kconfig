@@ -1,5 +1,5 @@
-config TOUCHSCREEN_FOCALTECH_TOUCH_3683
-	tristate "focaltech 3683 touchscreen"
+config CONFIG_TOUCHSCREEN_FOCALTECH_3683
+	tristate "focaltech tianma spi touchscreen"
 	default n
 	help
 	  Say Y here if you have a focaltech series touch controller

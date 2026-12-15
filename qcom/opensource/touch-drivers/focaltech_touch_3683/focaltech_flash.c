@@ -16,37 +16,37 @@
  */
 
 /*****************************************************************************
-*
-* File Name: focaltech_flash.c
-*
-* Author: Focaltech Driver Team
-*
-* Created: 2016-08-08
-*
-* Abstract:
-*
-* Reference:
-*
-*****************************************************************************/
+ *
+ * File Name: focaltech_flash.c
+ *
+ * Author: Focaltech Driver Team
+ *
+ * Created: 2016-08-08
+ *
+ * Abstract:
+ *
+ * Reference:
+ *
+ *****************************************************************************/
 
 /*****************************************************************************
-* 1.Included header files
-*****************************************************************************/
+ * 1.Included header files
+ *****************************************************************************/
 #include "focaltech_core.h"
 #include "focaltech_flash.h"
 
 
 
 /*****************************************************************************
-* Private constant and macro definitions using #define
-*****************************************************************************/
-#define FTS_FW_REQUEST_SUPPORT                      1
-/* Example: focaltech_ts_fw_tianma.bin */
-#define FTS_FW_NAME_PREX_WITH_REQUEST               "focaltech_ts_fw_myron"
+ * Private constant and macro definitions using #define
+ *****************************************************************************/
+#define FTS_FW_REQUEST_SUPPORT                  1
+/* Example: focaltech_ts_fw_myron.bin */
+#define FTS_FW_NAME_PREX_WITH_REQUEST           "focaltech_ts_fw_myron"
 
 /*****************************************************************************
-* Global variable or extern global variabls/functions
-*****************************************************************************/
+ * Global variable or extern global variabls/functions
+ *****************************************************************************/
 u8 fw_file[] = {
 #include FTS_UPGRADE_FW_FILE
 };
@@ -72,18 +72,18 @@ struct upgrade_func *upgrade_func_list[] = {
 struct fts_upgrade *fwupgrade;
 
 /*****************************************************************************
-* Static function prototypes
-*****************************************************************************/
+ * Static function prototypes
+ *****************************************************************************/
 static bool fts_fwupg_check_state(
     struct fts_upgrade *upg, enum FW_STATUS rstate);
 
 /************************************************************************
-* Name: fts_fwupg_get_boot_state
-* Brief: read boot id(rom/pram/bootloader), confirm boot environment
-* Input:
-* Output:
-* Return: return 0 if success, otherwise return error code
-***********************************************************************/
+ * Name: fts_fwupg_get_boot_state
+ * Brief: read boot id(rom/pram/bootloader), confirm boot environment
+ * Input:
+ * Output:
+ * Return: return 0 if success, otherwise return error code
+ ***********************************************************************/
 static int fts_fwupg_get_boot_state(
     struct fts_upgrade *upg,
     enum FW_STATUS *fw_sts)
@@ -173,12 +173,12 @@ static int fts_fwupg_reset_to_boot(struct fts_upgrade *upg)
 }
 
 /************************************************************************
-* Name: fts_fwupg_reset_to_romboot
-* Brief: reset to romboot, to load pramboot
-* Input:
-* Output:
-* Return: return 0 if success, otherwise return error code
-***********************************************************************/
+ * Name: fts_fwupg_reset_to_romboot
+ * Brief: reset to romboot, to load pramboot
+ * Input:
+ * Output:
+ * Return: return 0 if success, otherwise return error code
+ ***********************************************************************/
 static int fts_fwupg_reset_to_romboot(struct fts_upgrade *upg)
 {
     int ret = 0;
@@ -467,13 +467,13 @@ static int fts_pram_write_remap(struct fts_upgrade *upg)
     }
 
     FTS_INFO("pram ecc in tp:%x, host:%x", ecc_in_tp, ecc_in_host);
-    /*  pramboot checksum != fw checksum, upgrade fail */
+    /* pramboot checksum != fw checksum, upgrade fail */
     if (ecc_in_host != ecc_in_tp) {
         FTS_ERROR("pramboot ecc check fail");
         return -EIO;
     }
 
-    /*start pram*/
+    /* start pram */
     ret = fts_pram_start();
     if (ret < 0) {
         FTS_ERROR("pram start fail");
@@ -588,12 +588,12 @@ static bool fts_fwupg_check_fw_valid(void)
 }
 
 /************************************************************************
-* Name: fts_fwupg_check_state
-* Brief: confirm tp run in which mode: romboot/pramboot/bootloader
-* Input:
-* Output:
-* Return: return true if state is match, otherwise return false
-***********************************************************************/
+ * Name: fts_fwupg_check_state
+ * Brief: confirm tp run in which mode: romboot/pramboot/bootloader
+ * Input:
+ * Output:
+ * Return: return true if state is match, otherwise return false
+ ***********************************************************************/
 static bool fts_fwupg_check_state(
     struct fts_upgrade *upg, enum FW_STATUS rstate)
 {
@@ -613,12 +613,12 @@ static bool fts_fwupg_check_state(
 }
 
 /************************************************************************
-* Name: fts_fwupg_reset_in_boot
-* Brief: RST CMD(07), reset to romboot(bootloader) in boot environment
-* Input:
-* Output:
-* Return: return 0 if success, otherwise return error code
-***********************************************************************/
+ * Name: fts_fwupg_reset_in_boot
+ * Brief: RST CMD(07), reset to romboot(bootloader) in boot environment
+ * Input:
+ * Output:
+ * Return: return 0 if success, otherwise return error code
+ ***********************************************************************/
 int fts_fwupg_reset_in_boot(void)
 {
     int ret = 0;
@@ -636,12 +636,12 @@ int fts_fwupg_reset_in_boot(void)
 }
 
 /************************************************************************
-* Name: fts_fwupg_enter_into_boot
-* Brief: enter into boot environment, ready for upgrade
-* Input:
-* Output:
-* Return: return 0 if success, otherwise return error code
-***********************************************************************/
+ * Name: fts_fwupg_enter_into_boot
+ * Brief: enter into boot environment, ready for upgrade
+ * Input:
+ * Output:
+ * Return: return 0 if success, otherwise return error code
+ ***********************************************************************/
 int fts_fwupg_enter_into_boot(void)
 {
     int ret = 0;
@@ -702,7 +702,7 @@ int fts_fwupg_enter_into_boot(void)
  *        retries_delay: retry delay
  * Output:
  * Return: return true if flash status check pass, otherwise return false
-***********************************************************************/
+ ***********************************************************************/
 static bool fts_fwupg_check_flash_status(
     u16 flash_status,
     int retries,
@@ -746,7 +746,7 @@ int fts_fwupg_erase(u32 delay)
 
     FTS_INFO("**********erase now**********");
 
-    /*send to erase flash*/
+    /* send to erase flash */
     cmd = FTS_CMD_ERASE_APP;
     ret = fts_write(&cmd, 1);
     if (ret < 0) {
@@ -981,7 +981,7 @@ int fts_flash_write_buf(
             cmd = FTS_CMD_FLASH_STATUS;
             ret = fts_read(&cmd , 1, val, FTS_CMD_FLASH_STATUS_LEN);
             read_status = (((u16)val[0]) << 8) + val[1];
-            /*  FTS_INFO("%x %x", wr_ok, read_status); */
+            /* FTS_INFO("%x %x", wr_ok, read_status); */
             if (wr_ok == read_status) {
                 break;
             }
@@ -1134,9 +1134,7 @@ read_flash_err:
     }
     return ret;
 }
-
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5,10,0)
-#if (defined CONFIG_FACTORY_BUILD) && (defined USER_DEBUG_BUILD)
 static int fts_read_file_default(char *file_name, u8 **file_buf)
 {
     int ret = 0;
@@ -1163,7 +1161,7 @@ static int fts_read_file_default(char *file_name, u8 **file_buf)
     inode = filp->f_inode;
 
     /* reserved for linux earlier verion */
-    /*inode = filp->f_dentry->d_inode;*/
+    /* inode = filp->f_dentry->d_inode; */
 
     file_len = inode->i_size;
     *file_buf = vmalloc(file_len);
@@ -1184,9 +1182,7 @@ static int fts_read_file_default(char *file_name, u8 **file_buf)
 
     return ret;
 }
-#endif //CONFIG_FACTORY_BUILD && USER_DEBUG_BUILD
 #endif
-
 static int fts_read_file_request_firmware(char *file_name, u8 **file_buf)
 {
     int ret = 0;
@@ -1229,18 +1225,15 @@ static int fts_read_file(char *file_name, u8 **file_buf)
 
     ret = fts_read_file_request_firmware(file_name, file_buf);
     if (ret < 0) {
-/* NOTE: gki doesn't allow filp_open in user build, comment if compilation failed */
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5,10,0)
-#if (defined CONFIG_FACTORY_BUILD) && (defined USER_DEBUG_BUILD)
-         ret = fts_read_file_default(file_name, file_buf);
-         if (ret < 0) {
+        ret = fts_read_file_default(file_name, file_buf);
+        if (ret < 0) {
             FTS_ERROR("get ini(default) fail");
             return ret;
-         }
-#endif //CONFIG_FACTORY_BUILD && USER_DEBUG_BUILD
+        }
 #else
-		FTS_ERROR("get ini fail");
-		return ret;
+        FTS_ERROR("get ini fail");
+        return ret;
 #endif
     }
     return ret;
@@ -1294,7 +1287,7 @@ int fts_upgrade_bin(char *fw_name, bool force)
     }
 
     if (ret < 0) {
-        FTS_ERROR("upgrade fw bin failed");
+        FTS_ERROR("failed do fw update");
         fts_fwupg_reset_in_boot();
         goto err_bin;
     }
@@ -1316,6 +1309,9 @@ err_bin:
 
 int fts_enter_test_environment(bool test_state)
 {
+#ifdef CONFIG_FACTORY_BUILD
+    fts_data->test_state = test_state;
+#endif
     return 0;
 }
 #if FTS_AUTO_LIC_UPGRADE_EN
@@ -1357,7 +1353,7 @@ static int fts_lic_get_vid_in_host(struct fts_upgrade *upg, u16 *vid)
         return -EINVAL;
     }
 
-    licbuf  = upg->lic;
+    licbuf = upg->lic;
     conf_saddr = upg->func->fwcfgoff;
     val[0] = licbuf[conf_saddr + FTS_CONIFG_VENDORID_OFF];
     if (upg->ts_data->ic_info.is_incell)
@@ -1881,7 +1877,7 @@ static int fts_fwupg_get_vendorid(struct fts_upgrade *upg, int *vid)
         if (upg->func->upgspec_version >= UPGRADE_SPEC_V_1_1) {
             ret = fts_read(&cmd, 1, cfgbuf, FTS_HEADER_LEN);
         } else {
-            fwcfg_addr =  upg->func->fwcfgoff;
+            fwcfg_addr = upg->func->fwcfgoff;
             ret = fts_flash_read(fwcfg_addr, cfgbuf, FTS_HEADER_LEN);
         }
 
@@ -1909,6 +1905,15 @@ static int fts_fwupg_get_module_info(struct fts_upgrade *upg)
     int ret = 0;
     int i = 0;
     struct upgrade_module *info = &module_list[0];
+
+    // FTS_INFO("gpio_lcd_id1 = %d, gpio_lcd_id2 = %d\n", gpio_lcd_id1, gpio_lcd_id2);
+    // if (gpio_lcd_id1 == 0 && gpio_lcd_id2 == 1) {
+    //  info = &module_list[0];
+    // } else {
+    //  info = &module_list[1];
+    // }
+
+    info = &module_list[0];
 
     if (!upg || !upg->ts_data) {
         FTS_ERROR("upg/ts_data is null");
@@ -1952,11 +1957,14 @@ static int fts_get_fw_file_via_request_firmware(struct fts_upgrade *upg)
         return -EINVAL;
     }
 
-    snprintf(fwname, FILE_NAME_LENGTH, "%s.bin", FTS_FW_NAME_PREX_WITH_REQUEST);
+    snprintf(fwname, FILE_NAME_LENGTH, "%s%s.bin",
+             FTS_FW_NAME_PREX_WITH_REQUEST,
+             upg->module_info->vendor_name);
+    FTS_INFO("Fwname is %s.", fwname);
 
     ret = request_firmware(&fw, fwname, upg->ts_data->dev);
     if (ret == 0) {
-        FTS_INFO("firmware(%s) request successfully", fwname);
+        FTS_INFO("firmware2(%s) request successfully", fwname);
         tmpbuf = vmalloc(fw->size);
         if (tmpbuf == NULL) {
             FTS_ERROR("fw buffer vmalloc fail");
@@ -1968,7 +1976,7 @@ static int fts_get_fw_file_via_request_firmware(struct fts_upgrade *upg)
             upg->fw_from_request = 1;
         }
     } else {
-        FTS_ERROR("[DIS-TF-TOUCH] Fail to request %s, ret = %d\n", fwname, ret);
+        FTS_INFO("firmware2(%s) request fail,ret=%d", fwname, ret);
     }
 
     if (fw != NULL) {
@@ -1989,21 +1997,21 @@ static int fts_get_fw_file_via_i(struct fts_upgrade *upg)
 }
 
 /*****************************************************************************
- *  Name: fts_fwupg_get_fw_file
- *  Brief: get fw image/file,
- *         If support muitl modules, please set FTS_GET_MODULE_NUM, and FTS_-
- *         MODULE_ID/FTS_MODULE_NAME;
- *         If get fw via .i file, please set FTS_FW_REQUEST_SUPPORT=0, and F-
- *         TS_MODULE_ID; will use module id to distingwish different modules;
- *         If get fw via reques_firmware(), please set FTS_FW_REQUEST_SUPPORT
- *         =1, and FTS_MODULE_NAME; fw file name will be composed of "focalt-
- *         ech_ts_fw_" & FTS_VENDOR_NAME;
+ * Name: fts_fwupg_get_fw_file
+ * Brief: get fw image/file,
+ *        If support muitl modules, please set FTS_GET_MODULE_NUM, and FTS_-
+ *        MODULE_ID/FTS_MODULE_NAME;
+ *        If get fw via .i file, please set FTS_FW_REQUEST_SUPPORT=0, and F-
+ *        TS_MODULE_ID; will use module id to distingwish different modules;
+ *        If get fw via reques_firmware(), please set FTS_FW_REQUEST_SUPPORT
+ *        =1, and FTS_MODULE_NAME; fw file name will be composed of "focalt-
+ *        ech_ts_fw_" & FTS_VENDOR_NAME;
  *
- *         If have flash, module_id=vendor_id, If non-flash,module_id need
- *         transfer from LCD driver(gpio or lcm_id or ...);
- *  Input:
- *  Output:
- *  Return: return 0 if success, otherwise return error code
+ *        If have flash, module_id=vendor_id, If non-flash,module_id need
+ *        transfer from LCD driver(gpio or lcm_id or ...);
+ * Input:
+ * Output:
+ * Return: return 0 if success, otherwise return error code
  *****************************************************************************/
 static int fts_fwupg_get_fw_file(struct fts_upgrade *upg)
 {
@@ -2055,13 +2063,13 @@ static void fts_fwupg_init_ic_detail(struct fts_upgrade *upg)
 }
 
 /*****************************************************************************
- *  Name: fts_fwupg_work
- *  Brief: 1. get fw image/file
- *         2. ic init if have
- *         3. call upgrade main function(fts_fwupg_auto_upgrade)
- *  Input:
- *  Output:
- *  Return:
+ * Name: fts_fwupg_work
+ * Brief: 1. get fw image/file
+ *        2. ic init if have
+ *        3. call upgrade main function(fts_fwupg_auto_upgrade)
+ * Input:
+ * Output:
+ * Return:
  *****************************************************************************/
 static void fts_fwupg_work(struct work_struct *work)
 {
@@ -2086,7 +2094,7 @@ static void fts_fwupg_work(struct work_struct *work)
     /* get fw */
     ret = fts_fwupg_get_fw_file(upg);
     if (ret < 0) {
-        FTS_ERROR("[DIS-TF-TOUCH] get file fail, can't upgrade");
+        FTS_ERROR("get file fail, can't upgrade");
     } else {
         /* ic init if have */
         fts_fwupg_init_ic_detail(upg);
@@ -2098,13 +2106,19 @@ static void fts_fwupg_work(struct work_struct *work)
     fts_irq_enable();
     upg->ts_data->fw_loading = 0;
 
-    if (fts_get_lockdown_information(upg->ts_data))
-        FTS_ERROR("get lockdown information fails");
-
-    /*init hardware_param/hardware_operation for right data*/
-    fts_init_xiaomi_touchfeature_v3(fts_data);
-    /*open report_switch*/
+    /* init hardware_param/hardware_operation for right data */
+    // if update firmware it is unable to write tp_hal_version, so move to probe
+    // fts_init_xiaomi_touchfeature_v3(fts_data);
+    /* open report_switch */
     fts_enable_touch_raw(1);
+
+    if (upg->ts_data->lockdown_info[0] == 0x0 && upg->ts_data->lockdown_info[1] == 0x0) {
+        FTS_INFO("get lockdown again");
+        ret = fts_get_lockdown_information(upg->ts_data);
+        if (ret) {
+            FTS_ERROR("get lockdown information fails");
+        }
+    }
 }
 
 int fts_fwupg_init(struct fts_ts_data *ts_data)
@@ -2115,7 +2129,7 @@ int fts_fwupg_init(struct fts_ts_data *ts_data)
     u16 ic_stype = 0;
     struct upgrade_func *func = upgrade_func_list[0];
     int func_count = sizeof(upgrade_func_list) / sizeof(upgrade_func_list[0]);
-    /*int setting_count = ARRAY_SIZE(upgrade_setting_list);*/
+    /* int setting_count = ARRAY_SIZE(upgrade_setting_list); */
 
     FTS_INFO("fw upgrade init function");
 
@@ -2131,7 +2145,7 @@ int fts_fwupg_init(struct fts_ts_data *ts_data)
 
     fwupgrade = kzalloc(sizeof(*fwupgrade), GFP_KERNEL);
     if (NULL == fwupgrade) {
-        FTS_ERROR("malloc memory for upgrade fail");
+        FTS_ERROR("malloc fwupgrade memory failed");
         return -ENOMEM;
     }
 
@@ -2172,7 +2186,7 @@ int fts_fwupg_init(struct fts_ts_data *ts_data)
 
 int fts_fwupg_exit(struct fts_ts_data *ts_data)
 {
-    FTS_FUNC_ENTER();
+    FTS_VERBOSE("Enter");
     cancel_work_sync(&ts_data->fwupg_work);
 
     if (fwupgrade) {
@@ -2184,6 +2198,6 @@ int fts_fwupg_exit(struct fts_ts_data *ts_data)
         kfree(fwupgrade);
         fwupgrade = NULL;
     }
-    FTS_FUNC_EXIT();
+    FTS_VERBOSE("Exit");
     return 0;
 }

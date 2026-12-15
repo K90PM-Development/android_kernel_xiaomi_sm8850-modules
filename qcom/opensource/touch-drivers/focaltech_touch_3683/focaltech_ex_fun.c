@@ -16,86 +16,84 @@
  */
 
 /*****************************************************************************
-*
-* File Name: Focaltech_ex_fun.c
-*
-* Author: Focaltech Driver Team
-*
-* Created: 2016-08-08
-*
-* Abstract:
-*
-* Reference:
-*
-*****************************************************************************/
+ *
+ * File Name: Focaltech_ex_fun.c
+ *
+ * Author: Focaltech Driver Team
+ *
+ * Created: 2016-08-08
+ *
+ * Abstract:
+ *
+ * Reference:
+ *
+ *****************************************************************************/
 
 /*****************************************************************************
-* 1.Included header files
-*****************************************************************************/
+ * 1.Included header files
+ *****************************************************************************/
 #include "focaltech_core.h"
 
 /*****************************************************************************
-* Private constant and macro definitions using #define
-*****************************************************************************/
-#define PROC_UPGRADE                            0
-#define PROC_READ_REGISTER                      1
-#define PROC_WRITE_REGISTER                     2
-#define PROC_AUTOCLB                            4
-#define PROC_UPGRADE_INFO                       5
-#define PROC_WRITE_DATA                         6
-#define PROC_READ_DATA                          7
-#define PROC_SET_TEST_FLAG                      8
-#define PROC_SET_SLAVE_ADDR                     10
-#define PROC_HW_RESET                           11
-#define PROC_READ_STATUS                        12
-#define PROC_SET_BOOT_MODE                      13
-#define PROC_ENTER_TEST_ENVIRONMENT             14
-#define PROC_WRITE_DATA_DIRECT                  16
-#define PROC_READ_DATA_DIRECT                   17
-#define PROC_CONFIGURE                          18
-#define PROC_CONFIGURE_INTR                     20
-#define PROC_GET_DRIVER_INFO                    21
-#define PROC_NAME                               "ftxxxx-debug"
-#define PROC_BUF_SIZE                           256
+ * Private constant and macro definitions using #define
+ *****************************************************************************/
+#define PROC_UPGRADE                        0
+#define PROC_READ_REGISTER                  1
+#define PROC_WRITE_REGISTER                 2
+#define PROC_AUTOCLB                        4
+#define PROC_UPGRADE_INFO                   5
+#define PROC_WRITE_DATA                     6
+#define PROC_READ_DATA                      7
+#define PROC_SET_TEST_FLAG                  8
+#define PROC_SET_SLAVE_ADDR                 10
+#define PROC_HW_RESET                       11
+#define PROC_READ_STATUS                    12
+#define PROC_SET_BOOT_MODE                  13
+#define PROC_ENTER_TEST_ENVIRONMENT         14
+#define PROC_WRITE_DATA_DIRECT              16
+#define PROC_READ_DATA_DIRECT               17
+#define PROC_CONFIGURE                      18
+#define PROC_CONFIGURE_INTR                 20
+#define PROC_GET_DRIVER_INFO                21
+#define PROC_NAME                           "ftxxxx-debug"
+#define PROC_BUF_SIZE                       256
 
 /*****************************************************************************
-* Private enumerations, structures and unions using typedef
-*****************************************************************************/
-enum{
+ * Private enumerations, structures and unions using typedef
+ *****************************************************************************/
+enum {
     RWREG_OP_READ = 0,
     RWREG_OP_WRITE = 1,
 };
 
 static struct htc_cmd_operation_t {
-    int type;           /*  0: read, 1: write */
-    int reg;            /*  register */
-    int len;            /*  read/write length */
-    int val;            /*  length = 1; read: return value, write: op return */
-    int res;            /*  0: success, otherwise: fail */
-    char *opbuf;        /*  length >= 1, read return value, write: op return */
+    int type;       /* 0: read, 1: write */
+    int reg;        /* register */
+    int len;        /* read/write length */
+    int val;        /* length = 1; read: return value, write: op return */
+    int res;        /* 0: success, otherwise: fail */
+    char *opbuf;    /* length >= 1, read return value, write: op return */
 } htc_cmd_op;
 
 /*****************************************************************************
-* Static variables
-*****************************************************************************/
-static struct rwreg_operation_t
-{
-    int type;           /*  0: read, 1: write */
-    int reg;            /*  register */
-    int len;            /*  read/write length */
-    int val;            /*  length = 1; read: return value, write: op return */
-    int res;            /*  0: success, otherwise: fail */
-    char *opbuf;        /*  length >= 1, read return value, write: op return */
+ * Static variables
+ *****************************************************************************/
+static struct rwreg_operation_t {
+    int type;       /* 0: read, 1: write */
+    int reg;        /* register */
+    int len;        /* read/write length */
+    int val;        /* length = 1; read: return value, write: op return */
+    int res;        /* 0: success, otherwise: fail */
+    char *opbuf;    /* length >= 1, read return value, write: op return */
 } rw_op;
 
 /*****************************************************************************
-* Global variable or extern global variabls/functions
-*****************************************************************************/
+ * Global variable or extern global variabls/functions
+ *****************************************************************************/
 
 /*****************************************************************************
-* Static function prototypes
-*****************************************************************************/
-/*#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 0))*/
+ * Static function prototypes
+ *****************************************************************************/
 static ssize_t fts_debug_write(
     struct file *filp, const char __user *buff, size_t count, loff_t *ppos)
 {
@@ -114,7 +112,7 @@ static ssize_t fts_debug_write(
     }
 
     if (buflen > PROC_BUF_SIZE) {
-        /*writebuf = (u8 *)kzalloc(buflen * sizeof(u8), GFP_KERNEL);*/
+        /* writebuf = (u8 *)kzalloc(buflen * sizeof(u8), GFP_KERNEL); */
         writebuf = kcalloc(buflen, sizeof(u8), GFP_KERNEL);
         if (writebuf == NULL) {
             FTS_ERROR("apk proc wirte buf zalloc fail");
@@ -276,7 +274,7 @@ static ssize_t fts_debug_read(
 
     if (buflen > PROC_BUF_SIZE) {
         readbuf = kcalloc(buflen, sizeof(u8), GFP_KERNEL);
-        /*readbuf = (u8 *)kzalloc(buflen * sizeof(u8), GFP_KERNEL);*/
+        /* readbuf = (u8 *)kzalloc(buflen * sizeof(u8), GFP_KERNEL); */
         if (NULL == readbuf) {
             FTS_ERROR("apk proc buf zalloc fail");
             return -ENOMEM;
@@ -342,22 +340,22 @@ proc_read_err:
 /*
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0))
 static const struct proc_ops fts_proc_fops = {
-    .proc_read   = fts_debug_read,
-    .proc_write  = fts_debug_write,
+    .proc_read = fts_debug_read,
+    .proc_write = fts_debug_write,
 };
 #else
 */
 
 static const struct proc_ops fts_proc_fops = {
-    .proc_read   = fts_debug_read,
-    .proc_write  = fts_debug_write,
+    .proc_read = fts_debug_read,
+    .proc_write = fts_debug_write,
 };
 
 /*
 static const struct file_operations fts_proc_fops = {
-    .owner  = THIS_MODULE,
-    .read   = fts_debug_read,
-    .write  = fts_debug_write,
+    .owner = THIS_MODULE,
+    .read = fts_debug_read,
+    .write = fts_debug_write,
 };
 */
 
@@ -399,116 +397,116 @@ static int fts_debug_write(
 
     proc->opmode = writebuf[0];
     switch (proc->opmode) {
-    case PROC_SET_TEST_FLAG:
-        FTS_DEBUG("[APK]: PROC_SET_TEST_FLAG = %x", writebuf[1]);
-        if (writebuf[1] == 0) {
-            fts_esdcheck_switch(ts_data, ENABLE);
-        } else {
-            fts_esdcheck_switch(ts_data, DISABLE);
-        }
-        break;
-
-    case PROC_READ_REGISTER:
-        proc->cmd[0] = writebuf[1];
-        break;
-
-    case PROC_WRITE_REGISTER:
-        ret = fts_write_reg(writebuf[1], writebuf[2]);
-        if (ret < 0) {
-            FTS_ERROR("PROC_WRITE_REGISTER write error");
-            goto proc_write_err;
-        }
-        break;
-
-    case PROC_READ_DATA:
-        writelen = buflen - 1;
-        if (writelen >= FTS_MAX_COMMMAND_LENGTH) {
-            FTS_ERROR("cmd(PROC_READ_DATA) length(%d) fail", writelen);
-            goto proc_write_err;
-        }
-        memcpy(proc->cmd, writebuf + 1, writelen);
-        proc->cmd_len = writelen;
-        break;
-
-    case PROC_WRITE_DATA:
-        writelen = buflen - 1;
-        ret = fts_write(writebuf + 1, writelen);
-        if (ret < 0) {
-            FTS_ERROR("PROC_WRITE_DATA write error");
-            goto proc_write_err;
-        }
-        break;
-
-
-    case PROC_HW_RESET:
-        if (buflen < PROC_BUF_SIZE) {
-            snprintf(tmp, PROC_BUF_SIZE, "%s", writebuf + 1);
-            tmp[buflen - 1] = '\0';
-            if (strncmp(tmp, "focal_driver", 12) == 0) {
-                FTS_INFO("APK execute HW Reset");
-                fts_reset_proc(0);
+        case PROC_SET_TEST_FLAG:
+            FTS_DEBUG("[APK]: PROC_SET_TEST_FLAG = %x", writebuf[1]);
+            if (writebuf[1] == 0) {
+                fts_esdcheck_switch(ts_data, ENABLE);
+            } else {
+                fts_esdcheck_switch(ts_data, DISABLE);
             }
-        }
-        break;
+            break;
 
-    case PROC_SET_BOOT_MODE:
-        FTS_DEBUG("[APK]: PROC_SET_BOOT_MODE = %x", writebuf[1]);
-        if (0 == writebuf[1]) {
-            ts_data->fw_is_running = true;
-        } else {
-            ts_data->fw_is_running = false;
-        }
-        break;
-    case PROC_ENTER_TEST_ENVIRONMENT:
-        FTS_DEBUG("[APK]: PROC_ENTER_TEST_ENVIRONMENT = %x", writebuf[1]);
-        if (0 == writebuf[1]) {
-            fts_enter_test_environment(0);
-        } else {
-            fts_enter_test_environment(1);
-        }
-        break;
+        case PROC_READ_REGISTER:
+            proc->cmd[0] = writebuf[1];
+            break;
 
-    case PROC_READ_DATA_DIRECT:
-        writelen = buflen - 1;
-        if (writelen >= FTS_MAX_COMMMAND_LENGTH) {
-            FTS_ERROR("cmd(PROC_READ_DATA_DIRECT) length(%d) fail", writelen);
-            goto proc_write_err;
-        }
-        memcpy(proc->cmd, writebuf + 1, writelen);
-        proc->cmd_len = writelen;
-        break;
+        case PROC_WRITE_REGISTER:
+            ret = fts_write_reg(writebuf[1], writebuf[2]);
+            if (ret < 0) {
+                FTS_ERROR("PROC_WRITE_REGISTER write error");
+                goto proc_write_err;
+            }
+            break;
 
-    case PROC_WRITE_DATA_DIRECT:
-        writelen = buflen - 1;
-        ret = fts_spi_transfer_direct(writebuf + 1, writelen, NULL, 0);
-        if (ret < 0) {
-            FTS_ERROR("PROC_WRITE_DATA_DIRECT write error");
-            goto proc_write_err;
-        }
-        break;
+        case PROC_READ_DATA:
+            writelen = buflen - 1;
+            if (writelen >= FTS_MAX_COMMMAND_LENGTH) {
+                FTS_ERROR("cmd(PROC_READ_DATA) length(%d) fail", writelen);
+                goto proc_write_err;
+            }
+            memcpy(proc->cmd, writebuf + 1, writelen);
+            proc->cmd_len = writelen;
+            break;
 
-    case PROC_CONFIGURE:
-        ts_data->spi->mode = writebuf[1];
-        ts_data->spi->bits_per_word = writebuf[2];
-        ts_data->spi->max_speed_hz = *(u32 *)(writebuf + 4);
-        FTS_INFO("spi,mode=%d,bits=%d,speed=%d", ts_data->spi->mode,
-                 ts_data->spi->bits_per_word, ts_data->spi->max_speed_hz);
-        ret = spi_setup(ts_data->spi);
-        if (ret) {
-            FTS_ERROR("spi setup fail");
-            goto proc_write_err;
-        }
-        break;
+        case PROC_WRITE_DATA:
+            writelen = buflen - 1;
+            ret = fts_write(writebuf + 1, writelen);
+            if (ret < 0) {
+                FTS_ERROR("PROC_WRITE_DATA write error");
+                goto proc_write_err;
+            }
+            break;
 
-    case PROC_CONFIGURE_INTR:
-        if (writebuf[1] == 0)
-            fts_irq_disable();
-        else
-            fts_irq_enable();
-        break;
 
-    default:
-        break;
+        case PROC_HW_RESET:
+            if (buflen < PROC_BUF_SIZE) {
+                snprintf(tmp, PROC_BUF_SIZE, "%s", writebuf + 1);
+                tmp[buflen - 1] = '\0';
+                if (strncmp(tmp, "focal_driver", 12) == 0) {
+                    FTS_INFO("APK execute HW Reset");
+                    fts_reset_proc(0);
+                }
+            }
+            break;
+
+        case PROC_SET_BOOT_MODE:
+            FTS_DEBUG("[APK]: PROC_SET_BOOT_MODE = %x", writebuf[1]);
+            if (0 == writebuf[1]) {
+                ts_data->fw_is_running = true;
+            } else {
+                ts_data->fw_is_running = false;
+            }
+            break;
+        case PROC_ENTER_TEST_ENVIRONMENT:
+            FTS_DEBUG("[APK]: PROC_ENTER_TEST_ENVIRONMENT = %x", writebuf[1]);
+            if (0 == writebuf[1]) {
+                fts_enter_test_environment(0);
+            } else {
+                fts_enter_test_environment(1);
+            }
+            break;
+
+        case PROC_READ_DATA_DIRECT:
+            writelen = buflen - 1;
+            if (writelen >= FTS_MAX_COMMMAND_LENGTH) {
+                FTS_ERROR("cmd(PROC_READ_DATA_DIRECT) length(%d) fail", writelen);
+                goto proc_write_err;
+            }
+            memcpy(proc->cmd, writebuf + 1, writelen);
+            proc->cmd_len = writelen;
+            break;
+
+        case PROC_WRITE_DATA_DIRECT:
+            writelen = buflen - 1;
+            ret = fts_spi_transfer_direct(writebuf + 1, writelen, NULL, 0);
+            if (ret < 0) {
+                FTS_ERROR("PROC_WRITE_DATA_DIRECT write error");
+                goto proc_write_err;
+            }
+            break;
+
+        case PROC_CONFIGURE:
+            ts_data->spi->mode = writebuf[1];
+            ts_data->spi->bits_per_word = writebuf[2];
+            ts_data->spi->max_speed_hz = *(u32 *)(writebuf + 4);
+            FTS_INFO("spi,mode=%d,bits=%d,speed=%d", ts_data->spi->mode,
+                    ts_data->spi->bits_per_word, ts_data->spi->max_speed_hz);
+            ret = spi_setup(ts_data->spi);
+            if (ret) {
+                FTS_ERROR("spi setup fail");
+                goto proc_write_err;
+            }
+            break;
+
+        case PROC_CONFIGURE_INTR:
+            if (writebuf[1] == 0)
+                fts_irq_disable();
+            else
+                fts_irq_enable();
+            break;
+
+        default:
+            break;
     }
 
     ret = buflen;
@@ -547,43 +545,43 @@ static int fts_debug_read(
     }
 
     switch (proc->opmode) {
-    case PROC_READ_REGISTER:
-        num_read_chars = 1;
-        ret = fts_read_reg(proc->cmd[0], &readbuf[0]);
-        if (ret < 0) {
-            FTS_ERROR("PROC_READ_REGISTER read error");
-            goto proc_read_err;
-        }
-        break;
+        case PROC_READ_REGISTER:
+            num_read_chars = 1;
+            ret = fts_read_reg(proc->cmd[0], &readbuf[0]);
+            if (ret < 0) {
+                FTS_ERROR("PROC_READ_REGISTER read error");
+                goto proc_read_err;
+            }
+            break;
 
-    case PROC_READ_DATA:
-        num_read_chars = buflen;
-        ret = fts_read(proc->cmd, proc->cmd_len, readbuf, num_read_chars);
-        if (ret < 0) {
-            FTS_ERROR("PROC_READ_DATA read error");
-            goto proc_read_err;
-        }
-        break;
-
-    case PROC_READ_DATA_DIRECT:
-        num_read_chars = buflen;
-        ret = fts_spi_transfer_direct(proc->cmd, proc->cmd_len, readbuf, num_read_chars);
-        if (ret < 0) {
-            FTS_ERROR("PROC_READ_DATA_DIRECT read error");
-            goto proc_read_err;
-        }
-        break;
-
-    case PROC_GET_DRIVER_INFO:
-        if (buflen >= 64) {
+        case PROC_READ_DATA:
             num_read_chars = buflen;
-            readbuf[0] = ts_data->bus_type;
-            snprintf(&readbuf[16], buflen - 16, "%s", FTS_DRIVER_VERSION);
-        }
-        break;
+            ret = fts_read(proc->cmd, proc->cmd_len, readbuf, num_read_chars);
+            if (ret < 0) {
+                FTS_ERROR("PROC_READ_DATA read error");
+                goto proc_read_err;
+            }
+            break;
 
-    default:
-        break;
+        case PROC_READ_DATA_DIRECT:
+            num_read_chars = buflen;
+            ret = fts_spi_transfer_direct(proc->cmd, proc->cmd_len, readbuf, num_read_chars);
+            if (ret < 0) {
+                FTS_ERROR("PROC_READ_DATA_DIRECT read error");
+                goto proc_read_err;
+            }
+            break;
+
+        case PROC_GET_DRIVER_INFO:
+            if (buflen >= 64) {
+                num_read_chars = buflen;
+                readbuf[0] = ts_data->bus_type;
+                snprintf(&readbuf[16], buflen - 16, "%s", FTS_DRIVER_VERSION);
+            }
+            break;
+
+        default:
+            break;
     }
 
     ret = num_read_chars;
@@ -601,8 +599,6 @@ proc_read_err:
 }
 #endif
 */
-
-/*#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 0))*/
 
 static int fts_ta_open(struct inode *inode, struct file *file)
 {
@@ -627,7 +623,7 @@ static int fts_ta_release(struct inode *inode, struct file *file)
         FTS_INFO("fts_ta close");
         ts_data->ta_flag = 0;
         kfree(ts_data->ta_buf);
-        ts_data->ta_buf = NULL;       
+        ts_data->ta_buf = NULL;
     }
     return 0;
 }
@@ -667,7 +663,7 @@ static const struct proc_ops fts_procta_fops = {
 #else
 */
 
-/*Modify to be compatible with higher versions of kernel*/
+/* Modify to be compatible with higher versions of kernel */
 static const struct proc_ops fts_procta_fops = {
     .proc_open = fts_ta_open,
     .proc_release = fts_ta_release,
@@ -690,32 +686,18 @@ static const struct file_operations fts_procta_fops = {
 int fts_create_apk_debug_channel(struct fts_ts_data *ts_data)
 {
     struct ftxxxx_proc *proc = &ts_data->proc;
-/*#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 0))*/
+
     proc->proc_entry = proc_create_data(PROC_NAME, 0644, NULL, &fts_proc_fops, ts_data);
     if (NULL == proc->proc_entry) {
         FTS_ERROR("create proc entry fail");
         return -ENOMEM;
     }
 
-/*
-#else
-    proc->proc_entry = create_proc_entry(PROC_NAME, 0777, NULL);
-    if (NULL == proc->proc_entry) {
-        FTS_ERROR("create proc entry fail");
-        return -ENOMEM;
-    }
-    proc->proc_entry->write_proc = fts_debug_write;
-    proc->proc_entry->read_proc = fts_debug_read;
-#endif
-*/
-
-/*#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 0))*/
     ts_data->proc_ta.proc_entry = proc_create_data("fts_ta", 0644, NULL, &fts_procta_fops, ts_data);
     if (!ts_data->proc_ta.proc_entry) {
         FTS_ERROR("create proc_ta entry fail");
         return -ENOMEM;
     }
-/*#endif*/
 
     FTS_INFO("Create proc entry success!");
     return 0;
@@ -726,118 +708,25 @@ void fts_release_apk_debug_channel(struct fts_ts_data *ts_data)
     struct ftxxxx_proc *proc = &ts_data->proc;
 
     if (proc->proc_entry) {
-/*#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 0))*/
         proc_remove(proc->proc_entry);
-/*#else
-        remove_proc_entry(PROC_NAME, NULL);
-#endif
-*/
     }
-
-/*#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 0))*/
 
     if (ts_data->proc_ta.proc_entry)
         proc_remove(ts_data->proc_ta.proc_entry);
 
-/*#endif*/
 }
 
-
-static ssize_t fts_fw_version_read(struct file *filp,
-								   char __user *buf, size_t count, loff_t *pos)
-{
-	int ret = 0, cnt = 0;
-	char tmp[PROC_BUF_SIZE];
-	struct fts_ts_data *ts_data = fts_data;
-	u8 fwver = 0;
-	if (*pos != 0)
-		return 0;
-	mutex_lock(&ts_data->input_dev->mutex);
-#if FTS_ESDCHECK_EN
-	fts_esdcheck_proc_busy(1);
-#endif
-	ret = fts_read_reg(FTS_REG_FW_VER, &fwver);
-#if FTS_ESDCHECK_EN
-	fts_esdcheck_proc_busy(0);
-#endif
-	if ((ret < 0) || (fwver == 0xFF) || (fwver == 0x00))
-		cnt = snprintf(tmp, PROC_BUF_SIZE, "get tp fw version fail!\n");
-	else
-		cnt = snprintf(tmp, PROC_BUF_SIZE, "%02x\n", fwver);
-	mutex_unlock(&ts_data->input_dev->mutex);
-	ret = copy_to_user(buf, tmp, cnt);
-	*pos += cnt;
-	if (ret != 0)
-		return 0;
-	else
-		return cnt;
-}
-/*
-static const struct file_operations tp_fw_version_fops = {
-	.read = fts_fw_version_read,
-};
-*/
-
-static const struct proc_ops tp_fw_version_fops = {
-	.proc_read = fts_fw_version_read,
-};
-
-static ssize_t fts_lockdown_info_read(struct file *filp,
-									  char __user *buf, size_t count, loff_t *pos)
-{
-	int cnt = 0, ret = 0;
-	int cnt1 = 0;
-	int i = 0;
-	char tmp[PROC_BUF_SIZE];
-	u8 format_buf[256] = {0};
-	struct fts_ts_data *ts_data = fts_data;
-	if (*pos != 0)
-		return 0;
-
-	for(i = 0; i < 8; i++) {
-		cnt1 += sprintf(format_buf + cnt1, " 0x%02x ", ts_data->lockdown_info[i]);
-	}
-
-	cnt += snprintf(tmp, PROC_BUF_SIZE, "lockdown info:%s\n", format_buf);
-	ret = copy_to_user(buf, tmp, cnt);
-	*pos += cnt;
-	if (ret != 0)
-		return 0;
-	else
-		return cnt;
-}
-
-static const struct proc_ops tp_lockdown_info_fops = {
-	.proc_read = fts_lockdown_info_read,
-};
 int fts_create_proc(struct fts_ts_data *ts_data)
 {
-	struct ftxxxx_proc *proc = &ts_data->proc;
-	proc->tp_lockdown_info_proc = proc_create("tp_lockdown_info_v0", 0444, NULL, &tp_lockdown_info_fops);
-	if (proc->tp_lockdown_info_proc == NULL) {
-		FTS_ERROR("tp_lockdown_info_v0 proc create failed");
-		return -ENOMEM;
-	}
-	proc->tp_fw_version_proc = proc_create("tp_fw_version_v0", 0444, NULL, &tp_fw_version_fops);
-	if (proc->tp_fw_version_proc == NULL) {
-		FTS_ERROR("tp_fw_version_v0 proc create failed");
-		return -ENOMEM;
-	}
-	FTS_INFO("Create proc entry success!");
-	return 0;
+    return 0;
 }
+
 void fts_remove_proc(struct fts_ts_data *ts_data)
 {
-	struct ftxxxx_proc *proc = &ts_data->proc;
-	if (proc->proc_entry)
-		proc_remove(proc->proc_entry);
-	if (proc->tp_fw_version_proc)
-		proc_remove(proc->tp_fw_version_proc);
-	if (proc->tp_lockdown_info_proc)
-		proc_remove(proc->tp_lockdown_info_proc);
-	proc->proc_entry = NULL;
-	proc->tp_fw_version_proc = NULL;
-	proc->tp_lockdown_info_proc = NULL;
+    struct ftxxxx_proc *proc = &ts_data->proc;
+    if (proc->proc_entry)
+        proc_remove(proc->proc_entry);
+    proc->proc_entry = NULL;
 }
 
 
@@ -907,7 +796,7 @@ static ssize_t fts_boot_mode_store(
     struct fts_ts_data *ts_data = dev_get_drvdata(dev);
     struct input_dev *input_dev = ts_data->input_dev;
 
-    FTS_FUNC_ENTER();
+    FTS_VERBOSE("Enter");
     mutex_lock(&input_dev->mutex);
     if (FTS_SYSFS_ECHO_ON(buf)) {
         FTS_INFO("[EX-FUN]set to boot mode");
@@ -917,7 +806,7 @@ static ssize_t fts_boot_mode_store(
         ts_data->fw_is_running = true;
     }
     mutex_unlock(&input_dev->mutex);
-    FTS_FUNC_EXIT();
+    FTS_VERBOSE("Exit");
 
     return count;
 }
@@ -929,7 +818,7 @@ static ssize_t fts_boot_mode_show(
     struct fts_ts_data *ts_data = dev_get_drvdata(dev);
     struct input_dev *input_dev = ts_data->input_dev;
 
-    FTS_FUNC_ENTER();
+    FTS_VERBOSE("Enter");
     mutex_lock(&input_dev->mutex);
     if (true == ts_data->fw_is_running) {
         count = snprintf(buf, PAGE_SIZE, "tp is in fw mode\n");
@@ -937,7 +826,7 @@ static ssize_t fts_boot_mode_show(
         count = snprintf(buf, PAGE_SIZE, "tp is in boot mode\n");
     }
     mutex_unlock(&input_dev->mutex);
-    FTS_FUNC_EXIT();
+    FTS_VERBOSE("Exit");
 
     return count;
 }
@@ -989,13 +878,13 @@ static ssize_t fts_wr_reg_show(
             if (rw_op.res == 0) {
                 count = snprintf(buf, PAGE_SIZE, "Read %02X: %02X\n", rw_op.reg, rw_op.val);
             } else {
-                count = snprintf(buf, PAGE_SIZE, "Read %02X failed, ret: %d\n", rw_op.reg,  rw_op.res);
+                count = snprintf(buf, PAGE_SIZE, "Read %02X failed, ret: %d\n", rw_op.reg, rw_op.res);
             }
         } else {
             if (rw_op.res == 0) {
-                count = snprintf(buf, PAGE_SIZE, "Write %02X, %02X success\n", rw_op.reg,  rw_op.val);
+                count = snprintf(buf, PAGE_SIZE, "Write %02X, %02X success\n", rw_op.reg, rw_op.val);
             } else {
-                count = snprintf(buf, PAGE_SIZE, "Write %02X failed, ret: %d\n", rw_op.reg,  rw_op.res);
+                count = snprintf(buf, PAGE_SIZE, "Write %02X failed, ret: %d\n", rw_op.reg, rw_op.res);
             }
         }
     } else {
@@ -1132,7 +1021,7 @@ static ssize_t fts_wr_reg_store(
 
     mutex_lock(&input_dev->mutex);
     cmd_length = count - 1;
-  
+
     kfree(rw_op.opbuf);
     rw_op.opbuf = NULL;
 
@@ -1406,21 +1295,21 @@ static ssize_t fts_log_level_show(
 }
 
 static ssize_t fts_log_level_store(
-	 struct device *dev,
-	struct device_attribute *attr, const char *buf, size_t count)
+    struct device *dev,
+    struct device_attribute *attr, const char *buf, size_t count)
 {
-	int value = 0;
-	struct fts_ts_data *ts_data = dev_get_drvdata(dev);
-	struct input_dev *input_dev = ts_data->input_dev;
-	FTS_FUNC_ENTER();
-	mutex_lock(&input_dev->mutex);
-	if (kstrtoint(buf, 10, &value))
-		return -EINVAL;
-	FTS_DEBUG("log level:%d->%d", ts_data->log_level, value);
-	ts_data->log_level = value;
-	mutex_unlock(&input_dev->mutex);
-	FTS_FUNC_EXIT();
-	return count;
+    int value = 0;
+    struct fts_ts_data *ts_data = dev_get_drvdata(dev);
+    struct input_dev *input_dev = ts_data->input_dev;
+    FTS_VERBOSE("Enter");
+    mutex_lock(&input_dev->mutex);
+    if (kstrtoint(buf, 10, &value))
+        return -EINVAL;
+    FTS_DEBUG("log level:%d->%d", ts_data->log_level, value);
+    ts_data->log_level = value;
+    mutex_unlock(&input_dev->mutex);
+    FTS_VERBOSE("Exit");
+    return count;
 }
 
 /* fts_pen node */
@@ -1440,21 +1329,21 @@ static ssize_t fts_pen_show(
 }
 
 static ssize_t fts_pen_store(
-	struct device *dev,
-	struct device_attribute *attr, const char *buf, size_t count)
+    struct device *dev,
+    struct device_attribute *attr, const char *buf, size_t count)
 {
-	int value = 0;
-	struct fts_ts_data *ts_data = dev_get_drvdata(dev);
-	struct input_dev *input_dev = ts_data->input_dev;
-	FTS_FUNC_ENTER();
-	mutex_lock(&input_dev->mutex);
-	if (kstrtoint(buf, 10, &value))
-		return -EINVAL;
-	FTS_DEBUG("pen event:%d->%d", ts_data->pen_etype, value);
-	ts_data->pen_etype = value;
-	mutex_unlock(&input_dev->mutex);
-	FTS_FUNC_EXIT();
-	return count;
+    int value = 0;
+    struct fts_ts_data *ts_data = dev_get_drvdata(dev);
+    struct input_dev *input_dev = ts_data->input_dev;
+    FTS_VERBOSE("Enter");
+    mutex_lock(&input_dev->mutex);
+    if (kstrtoint(buf, 10, &value))
+        return -EINVAL;
+    FTS_DEBUG("pen event:%d->%d", ts_data->pen_etype, value);
+    ts_data->pen_etype = value;
+    mutex_unlock(&input_dev->mutex);
+    FTS_VERBOSE("Exit");
+    return count;
 }
 
 /* fts_touch_size node */
@@ -1473,25 +1362,25 @@ static ssize_t fts_touch_size_show(
 }
 
 static ssize_t fts_touch_size_store(
-	struct device *dev,
-	struct device_attribute *attr, const char *buf, size_t count)
+    struct device *dev,
+    struct device_attribute *attr, const char *buf, size_t count)
 {
-	int value = 0;
-	struct fts_ts_data *ts_data = dev_get_drvdata(dev);
-	struct input_dev *input_dev = ts_data->input_dev;
-	FTS_FUNC_ENTER();
-	mutex_lock(&input_dev->mutex);
-	if (kstrtoint(buf, 10, &value))
-		return -EINVAL;
-	if ((value > 2) && (value < FTS_MAX_TOUCH_BUF)) {
-		FTS_DEBUG("touch size:%d->%d", ts_data->touch_size, value);
-		ts_data->touch_size = value;
-		return count;
-	}
-	FTS_DEBUG("touch size:%d invalid", value);
-	mutex_unlock(&input_dev->mutex);
-	FTS_FUNC_EXIT();
-	return -EINVAL;
+    int value = 0;
+    struct fts_ts_data *ts_data = dev_get_drvdata(dev);
+    struct input_dev *input_dev = ts_data->input_dev;
+    FTS_VERBOSE("Enter");
+    mutex_lock(&input_dev->mutex);
+    if (kstrtoint(buf, 10, &value))
+        return -EINVAL;
+    if ((value > 2) && (value < FTS_MAX_TOUCH_BUF)) {
+        FTS_DEBUG("touch size:%d->%d", ts_data->touch_size, value);
+        ts_data->touch_size = value;
+        return count;
+    }
+    FTS_DEBUG("touch size:%d invalid", value);
+    mutex_unlock(&input_dev->mutex);
+    FTS_VERBOSE("Exit");
+    return -EINVAL;
 }
 
 /* fts_ta_mode node */
@@ -1511,41 +1400,22 @@ static ssize_t fts_ta_mode_show(
 }
 
 static ssize_t fts_ta_mode_store(
-	struct device *dev,
-	struct device_attribute *attr, const char *buf, size_t count)
+    struct device *dev,
+    struct device_attribute *attr, const char *buf, size_t count)
 {
-	int value = 0;
-	struct fts_ts_data *ts_data = dev_get_drvdata(dev);
-	struct input_dev *input_dev = ts_data->input_dev;
-	FTS_FUNC_ENTER();
-	mutex_lock(&input_dev->mutex);
-	if (kstrtoint(buf, 10, &value))
-		return -EINVAL;
-	ts_data->touch_analysis_support = !!value;
-	FTS_DEBUG("set touch analysis:%d", ts_data->touch_analysis_support);
-	mutex_unlock(&input_dev->mutex);
-	FTS_FUNC_EXIT();
-	return count;
+    int value = 0;
+    struct fts_ts_data *ts_data = dev_get_drvdata(dev);
+    struct input_dev *input_dev = ts_data->input_dev;
+    FTS_VERBOSE("Enter");
+    mutex_lock(&input_dev->mutex);
+    if (kstrtoint(buf, 10, &value))
+        return -EINVAL;
+    ts_data->touch_analysis_support = !!value;
+    FTS_DEBUG("set touch analysis:%d", ts_data->touch_analysis_support);
+    mutex_unlock(&input_dev->mutex);
+    FTS_VERBOSE("Exit");
+    return count;
 }
-
-/*
-static ssize_t fts_lockdown_show(
-	struct device *dev, struct device_attribute *attr, char *buf)
-{
-	int count = 0;
-	struct fts_ts_data *ts_data = dev_get_drvdata(dev);
-	struct input_dev *input_dev = ts_data->input_dev;
-	u8 lockdown_info[256] = {0};
-
-	mutex_lock(&input_dev->mutex);
-
-	fts_read_lockdown_info(lockdown_info);
-	
-	count += snprintf(buf + count, PAGE_SIZE, "lockdown info:%s\n", lockdown_info);
-	mutex_unlock(&input_dev->mutex);
-
-	return count;
-}*/
 
 /* fts_monitor interface */
 static ssize_t fts_monitor_show(
@@ -1576,7 +1446,7 @@ static ssize_t fts_monitor_store(
 }
 
 
-/*fts_htc_cmd*/
+/* fts_htc_cmd */
 static ssize_t fts_htc_cmd_show(
     struct device *dev, struct device_attribute *attr, char *buf)
 {
@@ -1584,9 +1454,9 @@ static ssize_t fts_htc_cmd_show(
     int i;
     struct fts_ts_data *ts_data = dev_get_drvdata(dev);
     struct input_dev *input_dev = ts_data->input_dev;
-    
+
     mutex_lock(&input_dev->mutex);
-    
+
     if (htc_cmd_op.len < 0) {
         count = snprintf(buf, PAGE_SIZE, "Invalid cmd line\n");
     } else {
@@ -1622,7 +1492,7 @@ static ssize_t fts_htc_cmd_show(
 
     }
     mutex_unlock(&input_dev->mutex);
-    
+
     return count;
 
 }
@@ -1638,6 +1508,16 @@ static ssize_t fts_htc_cmd_store(
     char *tmpbuf;
 #if defined(SOC_LITTLE_ENDIAN) && SOC_LITTLE_ENDIAN
     char temp = 0;
+#endif
+
+#ifdef CONFIG_TRUSTED_TOUCH
+    if (ts_data->tui_process) {
+        if (wait_for_completion_interruptible(&fts_data->tui_finish)) {
+            FTS_ERROR("cautious, ERESTARTSYS may cause cmd loss recomand try again\n");
+            return 0;
+        }
+        FTS_INFO("wait finished, its time to go ahead\n");
+    }
 #endif
 
     mutex_lock(&input_dev->mutex);
@@ -1657,12 +1537,16 @@ static ssize_t fts_htc_cmd_store(
     } else if ((7 == cmd_length) && (buf[0] == '0')) {
         htc_cmd_op.type = RWREG_OP_WRITE;
         htc_cmd_op.len = 3;
-        htc_cmd_op.reg = shex_to_int(buf + 1, 2);       
+        htc_cmd_op.reg = shex_to_int(buf + 1, 2);
+    } else if ((5 == cmd_length) && (buf[0] == '0')) {
+        htc_cmd_op.type = RWREG_OP_WRITE;
+        htc_cmd_op.len = 2;
+        htc_cmd_op.reg = shex_to_int(buf + 1, 2);
     } else {
         FTS_ERROR("Invalid cmd buffer");
         mutex_unlock(&input_dev->mutex);
         return -EINVAL;
-    } 
+    }
 
     if (htc_cmd_op.len < 0) {
         FTS_ERROR("cmd buffer error!");
@@ -1677,7 +1561,7 @@ static ssize_t fts_htc_cmd_store(
 
         if (RWREG_OP_WRITE == htc_cmd_op.type) {
             tmpbuf[0] = htc_cmd_op.reg & 0xFF;
-            FTS_DEBUG("write %02X, %d bytes", htc_cmd_op.reg, (htc_cmd_op.len-1));
+            FTS_DEBUG("write %02X, %d bytes", htc_cmd_op.reg, (htc_cmd_op.len - 1));
             FTS_DEBUG("write buffer: ");
             for (i = 1; i < htc_cmd_op.len; i++) {
                 tmpbuf[i] = shex_to_u8(buf + 1 + i * 2 , 2);
@@ -1685,17 +1569,15 @@ static ssize_t fts_htc_cmd_store(
             }
         }
         htc_cmd_op.opbuf = tmpbuf;
-       
-        
-        if (RWREG_OP_READ == htc_cmd_op.type) {         
+
+        if (RWREG_OP_READ == htc_cmd_op.type) {
             char reg;
             reg = htc_cmd_op.reg & 0xFF;
 
             htc_cmd_op.res = fts_read(&reg, 1, htc_cmd_op.opbuf, htc_cmd_op.len);
 
-
-#if defined(SOC_LITTLE_ENDIAN) && SOC_LITTLE_ENDIAN			
-            /*Byte order transposition*/   
+#if defined(SOC_LITTLE_ENDIAN) && SOC_LITTLE_ENDIAN
+            /* Byte order transposition */
             temp = htc_cmd_op.opbuf[0];
             htc_cmd_op.opbuf[0] = htc_cmd_op.opbuf[1];
             htc_cmd_op.opbuf[1] = temp;
@@ -1706,16 +1588,14 @@ static ssize_t fts_htc_cmd_store(
                 FTS_INFO("read 0x%02x, %d bytes successful", htc_cmd_op.reg, htc_cmd_op.len);
                 htc_cmd_op.res = 0;
             }
-
         } else {
-            
             htc_cmd_op.res = fts_write(htc_cmd_op.opbuf, htc_cmd_op.len);
-            
+
             if (htc_cmd_op.res < 0) {
                 FTS_ERROR("Could not write 0x%02x", htc_cmd_op.reg);
 
             } else {
-                FTS_INFO("Write 0x%02x, %d bytes successful", htc_cmd_op.reg, (htc_cmd_op.len-1));
+                FTS_INFO("Write 0x%02x, %d bytes successful", htc_cmd_op.reg, (htc_cmd_op.len - 1));
                 htc_cmd_op.res = 0;
             }
         }
@@ -1727,7 +1607,7 @@ static ssize_t fts_htc_cmd_store(
 
 /* fts_lockdown interface */
 #if defined(SOC_LITTLE_ENDIAN) && SOC_LITTLE_ENDIAN
-    static u32 buf_len[19] = {2,2,2,2,2,2,1,1,1,1,2,2,2,2,8,1,2,2,2};
+static u32 buf_len[19] = { 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 2, 2, 8, 1, 2, 2, 2 };
 #endif
 static ssize_t fts_lockdown_show(
     struct device *dev, struct device_attribute *attr, char *buf)
@@ -1748,35 +1628,34 @@ static ssize_t fts_lockdown_show(
     mutex_lock(&input_dev->mutex);
     tmpbuf = (char *)kzalloc(FTS_LOCKDOWN_LEN, GFP_KERNEL);
     reg = FTS_REG_LOCKDOWN;
-    
-    fts_read(&reg, 1,tmpbuf, FTS_LOCKDOWN_LEN );
-#if defined(SOC_LITTLE_ENDIAN) && SOC_LITTLE_ENDIAN				
-    buf_size = sizeof(buf_len)/sizeof(u32);
 
-    for(i = 0;i < buf_size;i++){
-        
-        if((buf_len[i] == 2) || (buf_len[i] > 4)) {
+    fts_read(&reg, 1, tmpbuf, FTS_LOCKDOWN_LEN );
+#if defined(SOC_LITTLE_ENDIAN) && SOC_LITTLE_ENDIAN
+    buf_size = sizeof(buf_len) / sizeof(u32);
+
+    for (i = 0; i < buf_size; i++) {
+        if ((buf_len[i] == 2) || (buf_len[i] > 4)) {
             temp_len = buf_len[i];
             while ( temp_len) {
                 temp = tmpbuf[j];
                 tmpbuf[j] = tmpbuf[j + 1];
-                tmpbuf[j +1] = temp;
+                tmpbuf[j + 1] = temp;
                 j = j + 2;
                 temp_len = temp_len - 2;
             }
-        }else if(buf_len[i] == 4){
+        } else if (buf_len[i] == 4) {
             temp = tmpbuf[j];
             tmpbuf[j] = tmpbuf[j + 3];
             tmpbuf[j + 3] = temp;
             temp = tmpbuf[j + 1];
             tmpbuf[j + 1] = tmpbuf[j + 2];
             tmpbuf[j + 2] = temp;
-            j = j + 4;          
-        }else if(buf_len[i] == 1){
-           j = j + 1;
-        }else{
-             FTS_ERROR("buffer len error,buf_len[%d] = %d!!!",i,buf_len[i]);
-             return TOUCH_ERROR;
+            j = j + 4;
+        } else if (buf_len[i] == 1) {
+            j = j + 1;
+        } else {
+            FTS_ERROR("buffer len error,buf_len[%d] = %d!!!", i, buf_len[i]);
+            return TOUCH_ERROR;
         }
     }
 #endif
@@ -1789,9 +1668,8 @@ static ssize_t fts_lockdown_show(
     return count;
 }
 
-static ssize_t fts_lockdown_store(
-    struct device *dev,
-    struct device_attribute *attr, const char *buf, size_t count)
+static ssize_t fts_lockdown_store(struct device *dev,
+                                  struct device_attribute *attr, const char *buf, size_t count)
 {
     return -EPERM;
 }
@@ -1800,20 +1678,20 @@ static ssize_t fts_lockdown_store(
 static DEVICE_ATTR_RW(fts_fw_version);
 
 /* read and write register(s)
-*   All data type is **HEX**
-*   Single Byte:
-*       read:   echo 88 > rw_reg ---read register 0x88
-*       write:  echo 8807 > rw_reg ---write 0x07 into register 0x88
-*   Multi-bytes:
-*       [0:rw-flag][1-2: reg addr, hex][3-4: length, hex][5-6...n-n+1: write data, hex]
-*       rw-flag: 0, write; 1, read
-*       read:  echo 10005           > rw_reg ---read reg 0x00-0x05
-*       write: echo 000050102030405 > rw_reg ---write reg 0x00-0x05 as 01,02,03,04,05
-*  Get result:
-*       cat rw_reg
-*/
+ *   All data type is **HEX**
+ *   Single Byte:
+ *       read:   echo 88 > rw_reg ---read register 0x88
+ *       write:  echo 8807 > rw_reg ---write 0x07 into register 0x88
+ *   Multi-bytes:
+ *       [0:rw-flag][1-2: reg addr, hex][3-4: length, hex][5-6...n-n+1: write data, hex]
+ *       rw-flag: 0, write; 1, read
+ *       read:  echo 10005           > rw_reg ---read reg 0x00-0x05
+ *       write: echo 000050102030405 > rw_reg ---write reg 0x00-0x05 as 01,02,03,04,05
+ *  Get result:
+ *       cat rw_reg
+ */
 
-/*static DEVICE_ATTR(fts_rw_reg, S_IRUGO | S_IWUSR, fts_tprwreg_show, fts_tprwreg_store);*/
+/* static DEVICE_ATTR(fts_rw_reg, S_IRUGO | S_IWUSR, fts_tprwreg_show, fts_tprwreg_store); */
 static DEVICE_ATTR_RW(fts_wr_reg);
 /*  upgrade from fw bin file   example:echo "*.bin" > fts_upgrade_bin */
 /*
@@ -1843,11 +1721,11 @@ static DEVICE_ATTR_RW(fts_log_level);
 static DEVICE_ATTR_RW(fts_pen);
 static DEVICE_ATTR_RW(fts_touch_size);
 static DEVICE_ATTR_RW(fts_ta_mode);
-/*static DEVICE_ATTR(fts_lockdown_info, S_IRUGO | S_IWUSR, fts_lockdown_show, NULL);*/
+/* static DEVICE_ATTR(fts_lockdown_info, S_IRUGO | S_IWUSR, fts_lockdown_show, NULL); */
 
 static DEVICE_ATTR(fts_monitor_mode, S_IRUGO | S_IWUSR, fts_monitor_show, fts_monitor_store);
-static DEVICE_ATTR(fts_htc_cmd, S_IRUGO | S_IWUSR,fts_htc_cmd_show,fts_htc_cmd_store);
-static DEVICE_ATTR(fts_lockdown, S_IRUGO | S_IWUSR,fts_lockdown_show,fts_lockdown_store);
+static DEVICE_ATTR(fts_htc_cmd, S_IRUGO | S_IWUSR, fts_htc_cmd_show, fts_htc_cmd_store);
+static DEVICE_ATTR(fts_lockdown, S_IRUGO | S_IWUSR, fts_lockdown_show, fts_lockdown_store);
 
 
 /* add your attr in here*/

@@ -16,10 +16,6 @@ KBUILD_CPPFLAGS += $(CDEFINES)
 
 ccflags-y += $(LINUX_INC)
 
-ifeq (userdebug, $(TARGET_BUILD_VARIANT))
-KBUILD_CPPFLAGS += -DUSER_DEBUG_BUILD
-endif
-
 ifeq ($(call cc-option-yn, -Wmaybe-uninitialized),y)
 EXTRA_CFLAGS += -Wmaybe-uninitialized
 endif
@@ -35,8 +31,8 @@ endif
 
 #LINUXINCLUDE += -I$(MMRM_ROOT)/driver/src
 
-obj-m := focaltech_touch.o
-focaltech_touch-y := \
+obj-m := focaltech_touch_3683.o
+focaltech_touch_3683-y := \
 	focaltech_core.o \
 	focaltech_ex_fun.o \
 	focaltech_ex_mode.o \
@@ -50,7 +46,8 @@ focaltech_touch-y := \
 	focaltech_flash.o \
 	focaltech_spi.o
 
-
+ifeq (1, $(strip $(CONFIG_TRUSTED_TOUCH)))
+focaltech_touch_3683-y += ../qts/qts_core.o
+endif
 
 CDEFINES += -DBUILD_TIMESTAMP=\"$(shell date -u +'%Y-%m-%dT%H:%M:%SZ')\"
-

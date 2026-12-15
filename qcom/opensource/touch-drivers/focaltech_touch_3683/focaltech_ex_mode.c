@@ -16,31 +16,31 @@
  */
 
 /*****************************************************************************
-*
-* File Name: focaltech_ex_mode.c
-*
-* Author: Focaltech Driver Team
-*
-* Created: 2016-08-31
-*
-* Abstract:
-*
-* Reference:
-*
-*****************************************************************************/
+ *
+ * File Name: focaltech_ex_mode.c
+ *
+ * Author: Focaltech Driver Team
+ *
+ * Created: 2016-08-31
+ *
+ * Abstract:
+ *
+ * Reference:
+ *
+ *****************************************************************************/
 
 /*****************************************************************************
-* 1.Included header files
-*****************************************************************************/
+ * 1.Included header files
+ *****************************************************************************/
 #include "focaltech_core.h"
 
 /*****************************************************************************
-* 2.Private constant and macro definitions using #define
-*****************************************************************************/
+ * 2.Private constant and macro definitions using #define
+ *****************************************************************************/
 
 /*****************************************************************************
-* 3.Private enumerations, structures and unions using typedef
-*****************************************************************************/
+ * 3.Private enumerations, structures and unions using typedef
+ *****************************************************************************/
 enum _ex_mode {
     MODE_GLOVE = 0,
     MODE_COVER,
@@ -48,16 +48,17 @@ enum _ex_mode {
 };
 
 /*****************************************************************************
-* 4.Static variables
-*****************************************************************************/
+ * 4.Static variables
+ *****************************************************************************/
 
 /*****************************************************************************
-* 5.Global variable or extern global variabls/functions
-*****************************************************************************/
+ * 5.Global variable or extern global variabls/functions
+ *****************************************************************************/
 
 /*****************************************************************************
-* 6.Static function prototypes
-*******************************************************************************/
+ * 6.Static function prototypes
+ *******************************************************************************/
+extern struct fts_ts_data *fts_data;
 static int fts_ex_mode_switch(enum _ex_mode mode, u8 value)
 {
     int ret = 0;
@@ -82,7 +83,7 @@ static int fts_ex_mode_switch(enum _ex_mode mode, u8 value)
         }
         break;
     case MODE_CHARGER:
-        ret = fts_write_reg(FTS_REG_CHARGER_MODE_EN, m_val);
+        ret = fts_charger_on(fts_data, !!m_val);
         if (ret < 0) {
             FTS_ERROR("MODE_CHARGER switch to %d fail", m_val);
         }

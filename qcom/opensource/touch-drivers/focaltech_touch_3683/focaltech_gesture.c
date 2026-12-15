@@ -16,72 +16,71 @@
  */
 
 /*****************************************************************************
-*
-* File Name: focaltech_gestrue.c
-*
-* Author: Focaltech Driver Team
-*
-* Created: 2016-08-08
-*
-* Abstract:
-*
-* Reference:
-*
-*****************************************************************************/
+ *
+ * File Name: focaltech_gestrue.c
+ *
+ * Author: Focaltech Driver Team
+ *
+ * Created: 2016-08-08
+ *
+ * Abstract:
+ *
+ * Reference:
+ *
+ *****************************************************************************/
 
 /*****************************************************************************
-* 1.Included header files
-*****************************************************************************/
+ * 1.Included header files
+ *****************************************************************************/
 #include "focaltech_core.h"
 
 /******************************************************************************
-* Private constant and macro definitions using #define
-*****************************************************************************/
-#define KEY_GESTURE_U                           KEY_U
-#define KEY_GESTURE_UP                          KEY_UP
-#define KEY_GESTURE_DOWN                        KEY_DOWN
-#define KEY_GESTURE_LEFT                        KEY_LEFT
-#define KEY_GESTURE_RIGHT                       KEY_RIGHT
-#define KEY_GESTURE_O                           KEY_O
-#define KEY_GESTURE_E                           KEY_E
-#define KEY_GESTURE_M                           KEY_M
-#define KEY_GESTURE_L                           KEY_L
-#define KEY_GESTURE_W                           KEY_W
-#define KEY_GESTURE_S                           KEY_S
-#define KEY_GESTURE_V                           KEY_V
-#define KEY_GESTURE_C                           KEY_C
-#define KEY_GESTURE_Z                           KEY_Z
+ * Private constant and macro definitions using #define
+ *****************************************************************************/
+#define KEY_GESTURE_U                       KEY_U
+#define KEY_GESTURE_UP                      KEY_UP
+#define KEY_GESTURE_DOWN                    KEY_DOWN
+#define KEY_GESTURE_LEFT                    KEY_LEFT
+#define KEY_GESTURE_RIGHT                   KEY_RIGHT
+#define KEY_GESTURE_O                       KEY_O
+#define KEY_GESTURE_E                       KEY_E
+#define KEY_GESTURE_M                       KEY_M
+#define KEY_GESTURE_L                       KEY_L
+#define KEY_GESTURE_W                       KEY_W
+#define KEY_GESTURE_S                       KEY_S
+#define KEY_GESTURE_V                       KEY_V
+#define KEY_GESTURE_C                       KEY_C
+#define KEY_GESTURE_Z                       KEY_Z
 
-#define GESTURE_LEFT                            0x20
-#define GESTURE_RIGHT                           0x21
-#define GESTURE_UP                              0x22
-#define GESTURE_DOWN                            0x23
-#define GESTURE_DOUBLECLICK                     0x24
-#define GESTURE_SINGLETAP                       0x25
-#define GESTURE_O                               0x30
-#define GESTURE_W                               0x31
-#define GESTURE_M                               0x32
-#define GESTURE_E                               0x33
-#define GESTURE_L                               0x44
-#define GESTURE_S                               0x46
-#define GESTURE_V                               0x54
-#define GESTURE_Z                               0x41
-#define GESTURE_C                               0x34
-#define GESTURE_WEAKDOUBLECLICK                 0x50
+#define GESTURE_LEFT                        0x20
+#define GESTURE_RIGHT                       0x21
+#define GESTURE_UP                          0x22
+#define GESTURE_DOWN                        0x23
+#define GESTURE_DOUBLECLICK                 0x24
+#define GESTURE_SINGLETAP                   0x25
+#define GESTURE_O                           0x30
+#define GESTURE_W                           0x31
+#define GESTURE_M                           0x32
+#define GESTURE_E                           0x33
+#define GESTURE_L                           0x44
+#define GESTURE_S                           0x46
+#define GESTURE_V                           0x54
+#define GESTURE_Z                           0x41
+#define GESTURE_C                           0x34
 
 /*****************************************************************************
-* Private enumerations, structures and unions using typedef
-*****************************************************************************/
+ * Private enumerations, structures and unions using typedef
+ *****************************************************************************/
 /*
-* gesture_id    - mean which gesture is recognised
-* point_num     - points number of this gesture
-* coordinate_x  - All gesture point x coordinate
-* coordinate_y  - All gesture point y coordinate
-* mode          - gesture enable/disable, need enable by host
-*               - 1:enable gesture function(default)  0:disable
-* active        - gesture work flag,
-*                 always set 1 when suspend, set 0 when resume
-*/
+ * gesture_id    - mean which gesture is recognised
+ * point_num     - points number of this gesture
+ * coordinate_x  - All gesture point x coordinate
+ * coordinate_y  - All gesture point y coordinate
+ * mode          - gesture enable/disable, need enable by host
+ *               - 1:enable gesture function(default)  0:disable
+ * active        - gesture work flag,
+ *                 always set 1 when suspend, set 0 when resume
+ */
 struct fts_gesture_st {
     u8 gesture_id;
     u8 point_num;
@@ -90,17 +89,17 @@ struct fts_gesture_st {
 };
 
 /*****************************************************************************
-* Static variables
-*****************************************************************************/
+ * Static variables
+ *****************************************************************************/
 static struct fts_gesture_st fts_gesture_data;
 
 /*****************************************************************************
-* Global variable or extern global variabls/functions
-*****************************************************************************/
+ * Global variable or extern global variabls/functions
+ *****************************************************************************/
 
 /*****************************************************************************
-* Static function prototypes
-*****************************************************************************/
+ * Static function prototypes
+ *****************************************************************************/
 static ssize_t fts_gesture_mode_show(
     struct device *dev, struct device_attribute *attr, char *buf)
 {
@@ -187,19 +186,19 @@ static ssize_t fts_gesture_bm_show(
 }
 
 static ssize_t fts_gesture_bm_store(
-	struct device *dev,
-	struct device_attribute *attr, const char *buf, size_t count)
+    struct device *dev,
+    struct device_attribute *attr, const char *buf, size_t count)
 {
-	struct fts_ts_data *ts_data = dev_get_drvdata(dev);
-	int value = 0xFF;
+    struct fts_ts_data *ts_data = dev_get_drvdata(dev);
+    int value = 0xFF;
 
-	mutex_lock(&ts_data->input_dev->mutex);
-	if (kstrtoint(buf, 10, &value))
-		return -EINVAL;
-	FTS_DEBUG("gesture bmode:%d->%d", ts_data->gesture_bmode, value);
-	ts_data->gesture_bmode = value;
-	mutex_unlock(&ts_data->input_dev->mutex);
-	return count;
+    mutex_lock(&ts_data->input_dev->mutex);
+    if (kstrtoint(buf, 10, &value))
+        return -EINVAL;
+    FTS_DEBUG("gesture bmode:%d->%d", ts_data->gesture_bmode, value);
+    ts_data->gesture_bmode = value;
+    mutex_unlock(&ts_data->input_dev->mutex);
+    return count;
 }
 
 /* sysfs gesture node
@@ -244,7 +243,6 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
 {
     int gesture;
 
-    FTS_DEBUG("gesture_id:0x%x", gesture_id);
     switch (gesture_id) {
     case GESTURE_LEFT:
         gesture = KEY_GESTURE_LEFT;
@@ -258,17 +256,18 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
     case GESTURE_DOWN:
         gesture = KEY_GESTURE_DOWN;
         break;
-
     case GESTURE_DOUBLECLICK:
-	if (xiaomi_touch_report_gesture(GESTURE_DOUBLETAP_EVENT))
-		return;
-	gesture = KEY_WAKEUP;
-	break;
+        if (xiaomi_touch_report_gesture(GESTURE_DOUBLETAP_EVENT))
+            return;
+        gesture = KEY_WAKEUP;
+        FTS_INFO("report GESTURE_DOUBLETAP_EVENT");
+        break;
     case GESTURE_SINGLETAP:
-	if (xiaomi_touch_report_gesture(GESTURE_SINGLETAP_EVENT))
-		return;
-	gesture = KEY_GOTO;
-	break;
+        if (xiaomi_touch_report_gesture(GESTURE_SINGLETAP_EVENT))
+            return;
+        gesture = KEY_GOTO;
+        FTS_INFO("report GESTURE_SINGLETAP_EVENT");
+        break;
     case GESTURE_O:
         gesture = KEY_GESTURE_O;
         break;
@@ -293,7 +292,7 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
     case GESTURE_Z:
         gesture = KEY_GESTURE_Z;
         break;
-    case  GESTURE_C:
+    case GESTURE_C:
         gesture = KEY_GESTURE_C;
         break;
     default:
@@ -311,237 +310,229 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
 }
 
 /*****************************************************************************
-* Name: fts_gesture_readdata
-* Brief: Read information about gesture: enable flag/gesture points..., if ges-
-*        ture enable, save gesture points' information, and report to OS.
-*        It will be called this function every intrrupt when FTS_GESTURE_EN = 1
-*
-*        gesture data length: 1(enable) + 1(reserve) + 2(header) + 6 * 4
-* Input: ts_data - global struct data
-*        data    - gesture data buffer
-* Output:
-* Return: 0 - read gesture data successfully, the report data is gesture data
-*         1 - tp not in suspend/gesture not enable in TP FW
-*         -Exx - error
-*****************************************************************************/
+ * Name: fts_gesture_readdata
+ * Brief: Read information about gesture: enable flag/gesture points..., if ges-
+ *        ture enable, save gesture points' information, and report to OS.
+ *        It will be called this function every intrrupt when FTS_GESTURE_EN = 1
+ *
+ *        gesture data length: 1(enable) + 1(reserve) + 2(header) + 6 * 4
+ * Input: ts_data - global struct data
+ *        data    - gesture data buffer
+ * Output:
+ * Return: 0 - read gesture data successfully, the report data is gesture data
+ *         1 - tp not in suspend/gesture not enable in TP FW
+ *         -Exx - error
+ *****************************************************************************/
 int fts_gesture_readdata(struct fts_ts_data *ts_data, u8 *touch_buf)
 {
-	int ret = 0;
-	int i = 0;
-	int index = 0;
-	u8 buf[FTS_GESTURE_DATA_LEN] = { 0 };
-	struct input_dev *input_dev = ts_data->input_dev;
-	struct fts_gesture_st *gesture = &fts_gesture_data;
-	if (!ts_data->gesture_support) {
-		FTS_ERROR("gesture no support");
-		return -EINVAL;
-	}
-	if (ts_data->gesture_bmode == GESTURE_BM_TOUCH) {
-		memcpy(buf, touch_buf + FTS_TOUCH_DATA_LEN, FTS_GESTURE_DATA_LEN);
-	} else {
-		buf[2] = FTS_REG_GESTURE_OUTPUT_ADDRESS;
-		ret = fts_read(&buf[2], 1, &buf[2], FTS_GESTURE_DATA_LEN - 2);
-		if (ret < 0) {
-			FTS_ERROR("read gesture header data fail");
-			return ret;
-		}
-	}
-	/* init variable before read gesture point */
-	memset(gesture->coordinate_x, 0, FTS_GESTURE_POINTS_MAX * sizeof(u16));
-	memset(gesture->coordinate_y, 0, FTS_GESTURE_POINTS_MAX * sizeof(u16));
-	gesture->gesture_id = buf[2];
-	gesture->point_num = buf[3];
-	if (gesture->gesture_id == GESTURE_DOUBLECLICK && !(ts_data->gesture_status & 0x01)) {
-		FTS_INFO("double click is not enabled!, gesture_status:%d", ts_data->gesture_status);
-		return 1;
-	}
-	if (gesture->gesture_id == GESTURE_SINGLETAP && !(ts_data->gesture_status & 0x02)) {
-		if (ts_data->fod_status != 0 && ts_data->fod_status != -1 && ts_data->fod_status != 100 && ts_data->nonui_status == 0) {
-			FTS_INFO("FOD on support single tap, fod_status:%d, nonui_status:%d", ts_data->fod_status, ts_data->nonui_status);
-		} else {
-			FTS_INFO("single tap is not enabled!");
-			return 1;
-		}
-	}
-
-    if (gesture->gesture_id == GESTURE_WEAKDOUBLECLICK && (ts_data->gesture_status & 0x01)) {
-        ts_data->weak_doubletap = true;
-        update_weak_doubletap_value(1);
-    } 
-	FTS_INFO("gesture_id=%x; DoubleClick:0x24  SingleTap:0x25 WeakDoubleClick:0x50", gesture->gesture_id);
-	/* save point data,max:6 */
-	for (i = 0; i < FTS_GESTURE_POINTS_MAX; i++) {
-		index = 4 * i + 4;
-		gesture->coordinate_x[i] = (u16)(((buf[0 + index] & 0x0F) << 8)
-										 + buf[1 + index]);
-		gesture->coordinate_y[i] = (u16)(((buf[2 + index] & 0x0F) << 8)
-										 + buf[3 + index]);
-	}
-	/* report gesture to OS */
-	fts_gesture_report(input_dev, gesture->gesture_id);
-	return 0;
+    int ret = 0;
+    int i = 0;
+    int index = 0;
+    u8 buf[FTS_GESTURE_DATA_LEN] = { 0 };
+    struct input_dev *input_dev = ts_data->input_dev;
+    struct fts_gesture_st *gesture = &fts_gesture_data;
+    if (!ts_data->gesture_support) {
+        FTS_ERROR("gesture no support");
+        return -EINVAL;
+    }
+    if (ts_data->gesture_bmode == GESTURE_BM_TOUCH) {
+        memcpy(buf, touch_buf + FTS_TOUCH_DATA_LEN, FTS_GESTURE_DATA_LEN);
+    } else {
+        buf[2] = FTS_REG_GESTURE_OUTPUT_ADDRESS;
+        ret = fts_read(&buf[2], 1, &buf[2], FTS_GESTURE_DATA_LEN - 2);
+        if (ret < 0) {
+            FTS_ERROR("read gesture header data fail");
+            return ret;
+        }
+    }
+    /* init variable before read gesture point */
+    memset(gesture->coordinate_x, 0, FTS_GESTURE_POINTS_MAX * sizeof(u16));
+    memset(gesture->coordinate_y, 0, FTS_GESTURE_POINTS_MAX * sizeof(u16));
+    gesture->gesture_id = buf[2];
+    gesture->point_num = buf[3];
+    if (gesture->gesture_id == GESTURE_DOUBLECLICK && !(ts_data->gesture_status & GESTURE_DOUBLETAP_EVENT)) {
+        FTS_INFO("double click is not enabled!");
+        return 1;
+    }
+    if (gesture->gesture_id == GESTURE_SINGLETAP && !(ts_data->gesture_status & GESTURE_SINGLETAP_EVENT)) {
+        FTS_INFO("single tap is not enabled!");
+        return 1;
+    }
+    /* save point data,max:6 */
+    for (i = 0; i < FTS_GESTURE_POINTS_MAX; i++) {
+        index = 4 * i + 4;
+        gesture->coordinate_x[i] = (u16)(((buf[0 + index] & 0x0F) << 8)
+                                         + buf[1 + index]);
+        gesture->coordinate_y[i] = (u16)(((buf[2 + index] & 0x0F) << 8)
+                                         + buf[3 + index]);
+    }
+    /* report gesture to OS */
+    fts_gesture_report(input_dev, gesture->gesture_id);
+    return 0;
 }
 
 
 void fts_gesture_recovery(struct fts_ts_data *ts_data)
 {
     if (ts_data->gesture_support && ts_data->suspended) {
-        FTS_DEBUG("gesture recovery...");
-        // fts_write_reg(0xD1, 0xFF);
-        // fts_write_reg(0xD2, 0xFF);
-        // fts_write_reg(0xD5, 0xFF);
-        // fts_write_reg(0xD6, 0xFF);
-        // fts_write_reg(0xD7, 0xFF);
-        // fts_write_reg(0xD8, 0xFF);
-        fts_write_reg(FTS_GESTURE_CTRL, ts_data->gesture_cmd);
-        fts_write_reg(FTS_REG_GESTURE_EN, ENABLE);
+        FTS_INFO("gesture recovery...");
+        // 暂不支持其他手势
+        /* fts_write_reg(0xD2, 0xFF);
+        fts_write_reg(0xD5, 0xFF);
+        fts_write_reg(0xD6, 0xFF);
+        fts_write_reg(0xD7, 0xFF);
+        fts_write_reg(0xD8, 0xFF); */
+        fts_write_reg(SET_DOUBLE_AND_SINGLE_CLICK_EN_TYPE, ts_data->gesture_cmd);
+        fts_write_reg(SET_GESTURE_EN_TYPE, ENABLE);
 #ifdef FTS_TOUCHSCREEN_FOD
-		fts_fod_reg_write(FTS_REG_GESTURE_DOUBLETAP_ON, true);
+        fts_fod_reg_write(FTS_REG_FOD_GEST_STATE, true);
 #endif
     }
 }
 
 void fts_fod_recovery(void)
 {
-	FTS_FUNC_ENTER();
-	if (fts_data->suspended) {
-		FTS_INFO("%s, tp is in suspend mode, write 0xD0 to 1, 0xD1 to 0x%x", __func__, fts_data->gesture_cmd);
-		fts_gesture_reg_write(FTS_REG_GESTURE_DOUBLETAP_ON, true);
-        fts_write_reg(FTS_GESTURE_CTRL, fts_data->gesture_cmd);
-		fts_fod_reg_write(FTS_REG_GESTURE_DOUBLETAP_ON, true);
-	}
-	fts_fod_reg_write(FTS_REG_GESTURE_FOD_ON, true);
-	FTS_FUNC_EXIT();
+    FTS_VERBOSE("Enter");
+    //调用的地方进来之前 fts_data->suspended 都为0
+    // if (fts_data->suspended) {
+    // FTS_INFO("tp is in suspend mode, write 0xD0 to 1");
+    // fts_gesture_reg_write(FTS_REG_GESTURE_DOUBLETAP_ON, true);
+    // }
+    fts_fod_reg_write(FTS_REG_GESTURE_FOD_ON, true);
+    FTS_VERBOSE("Exit");
 }
 
 int fts_fod_reg_write(u8 mask, bool enable)
 {
-	int i;
-	u8 state;
-	u8 reg_value;
-	u8 reg_value_last_time;
-	for (i = 0; i < 5; i++) {
-		fts_read_reg(FTS_REG_GESTURE_SUPPORT, &reg_value);
-		reg_value_last_time = reg_value;
-		if (enable)
-			reg_value |= mask;
-		else
-			reg_value &= ~mask;
-		/* If the value in the register is equal to the modified value, skip writing to the register */
-		if (reg_value == reg_value_last_time) {
-			FTS_DEBUG("reg 0xCF do not need to be modified, reg_value = %02X", reg_value);
-			return 0;
-		}
-		fts_write_reg(FTS_REG_GESTURE_SUPPORT, reg_value);
-		msleep(1);
-		fts_read_reg(FTS_REG_GESTURE_SUPPORT, &state);
-		if (state == reg_value)
-			break;
-	}
-	if (i >= 5) {
-		FTS_ERROR("[GESTURE]Write fod reg failed! fod reg status: %d\n", enable);
-		return -EIO;
-	}
-	FTS_DEBUG("[GESTURE]Write fod reg success! fod reg status: %d\n", enable);
-	return 0;
+    int i;
+    u8 state;
+    u8 reg_value;
+    u8 reg_value_last_time;
+    for (i = 0; i < 5; i++) {
+        fts_read_reg(SET_FOD_EN_TYPE, &reg_value);
+        FTS_DEBUG("mask:%d, enable:%d, reg_value:%d -> %d",
+                  mask, enable, reg_value,
+                  enable ? (reg_value | mask) : (reg_value & (~mask)));
+        reg_value_last_time = reg_value;
+        if (enable)
+            reg_value |= mask;
+        else
+            reg_value &= ~mask;
+
+        /*force ATTN2 low bit7 0 bit6 0, when bit5 0*/
+        reg_value &= ~0x80;
+        reg_value &= ~0x40;
+        // reg_value &= ~0x20;
+
+        /* If the value in the register is equal to the modified value, skip writing to the register */
+        if (reg_value == reg_value_last_time) {
+            FTS_INFO("reg 0xCF do not need to be modified, reg_value = %02X", reg_value);
+            return 0;
+        }
+        fts_write_reg(SET_FOD_EN_TYPE, reg_value);
+        msleep(1);
+        fts_read_reg(SET_FOD_EN_TYPE, &state);
+        if (state == reg_value)
+            break;
+    }
+    if (i >= 5) {
+        FTS_ERROR("[GESTURE CMD ERROR]Write fod reg failed! fod reg status: 0x%x\n", state);
+        return -EIO;
+    }
+    FTS_INFO("[GESTURE]Write fod reg success! fod reg status: 0x%x\n", state);
+    return 0;
 }
 
 int fts_gesture_reg_write(u8 mask, bool enable)
 {
-	int i;
-	u8 state;
-	u8 reg_value;
-	for (i = 0; i < 5; i++) {
-		fts_read_reg(FTS_REG_GESTURE_EN, &reg_value);
-		if (enable)
-			reg_value |= mask;
-		else
-			reg_value &= ~mask;
-		fts_write_reg(FTS_REG_GESTURE_EN, reg_value);
-		msleep(1);
-		fts_read_reg(FTS_REG_GESTURE_EN, &state);
-		if (state == reg_value)
-			break;
-	}
-	if (i >= 5) {
-		FTS_ERROR("[GESTURE]Write gesture reg failed!\n");
-		return -EIO;
-	}
-	FTS_INFO("[GESTURE]Write gesture reg success!\n");
-	return 0;
+    int i;
+    u8 state;
+    u8 reg_value;
+    for (i = 0; i < 5; i++) {
+        fts_read_reg(FTS_REG_GESTURE_EN, &reg_value);
+        if (enable)
+            reg_value |= mask;
+        else
+            reg_value &= ~mask;
+        fts_write_reg(FTS_REG_GESTURE_EN, reg_value);
+        msleep(1);
+        fts_read_reg(FTS_REG_GESTURE_EN, &state);
+        if (state == reg_value)
+            break;
+    }
+    if (i >= 5) {
+        FTS_ERROR("[GESTURE CMD ERROR]failed send gesture cmd: %d!\n", state);
+        return -EIO;
+    }
+    FTS_INFO("[GESTURE]successfully send gesture cmd: %d!\n", state);
+    return 0;
 }
 
 int fts_gesture_suspend(struct fts_ts_data *ts_data)
 {
-	int i = 0;
-	int ret;
-	u8 state = 0xFF;
-	FTS_FUNC_ENTER();
-    if (!ts_data->irq_wake) {
-        enable_irq_wake(ts_data->irq);
-        ts_data->irq_wake = true;
+    int i = 0;
+    int ret;
+    u8 state = 0xFF;
+    FTS_VERBOSE("Enter");
+    if (enable_irq_wake(ts_data->irq))
+        FTS_ERROR("enable_irq_wake(irq:%d) fail", ts_data->irq);
+    for (i = 0; i < 5; i++) {
+        // 暂不支持其他手势
+        /* fts_write_reg(0xD2, 0xFF);
+        fts_write_reg(0xD5, 0xFF);
+        fts_write_reg(0xD6, 0xFF);
+        fts_write_reg(0xD7, 0xFF);
+        fts_write_reg(0xD8, 0xFF); */
+        fts_write_reg(SET_DOUBLE_AND_SINGLE_CLICK_EN_TYPE, ts_data->gesture_cmd);
+        fts_write_reg(SET_GESTURE_EN_TYPE, ENABLE);
+        msleep(1);
+        fts_read_reg(SET_GESTURE_EN_TYPE, &state);
+        if (state == ENABLE)
+            break;
     }
-
-	for (i = 0; i < 5; i++) {
-		// fts_write_reg(0xD1, 0xFF);
-		// fts_write_reg(0xD2, 0xFF);
-		// fts_write_reg(0xD5, 0xFF);
-		// fts_write_reg(0xD6, 0xFF);
-		// fts_write_reg(0xD7, 0xFF);
-		// fts_write_reg(0xD8, 0xFF);
-		fts_write_reg(FTS_GESTURE_CTRL, ts_data->gesture_cmd);
-		fts_write_reg(FTS_REG_GESTURE_EN, ENABLE);
-		msleep(1);
-		fts_read_reg(FTS_REG_GESTURE_EN, &state);
-		if (state == ENABLE)
-			break;
-	}
 #ifdef FTS_TOUCHSCREEN_FOD
-	ret = fts_fod_reg_write(FTS_REG_GESTURE_DOUBLETAP_ON, true);
-	if (ret) {
-		FTS_ERROR("[GESTURE]Enter into gesture(suspend) failed!\n");
-		return ret;
-	}
+    ret = fts_fod_reg_write(FTS_REG_FOD_GEST_STATE, true);
+    if (ret) {
+        FTS_ERROR("[GESTURE CMD ERROR]Enter into gesture(suspend) failed!\n");
+        return -EIO;
+    }
 #endif
-	if (i >= 5)
-		FTS_ERROR("make IC enter into gesture(suspend) fail,state:%x", state);
-	else
-		FTS_INFO("Enter into gesture(suspend) successfully");
-	FTS_FUNC_EXIT();
-	return 0;
+    if (i >= 5)
+        FTS_ERROR("make IC enter into gesture(suspend) fail,state:%x", state);
+    else
+        FTS_INFO("Enter into gesture(suspend) successfully");
+    FTS_VERBOSE("Exit");
+    return 0;
 }
 
 int fts_gesture_resume(struct fts_ts_data *ts_data)
 {
-	int i = 0;
-	int ret;
-	u8 state = 0xFF;
-	FTS_FUNC_ENTER();
-	if (ts_data->irq_wake) {
-	    disable_irq_wake(ts_data->irq);
-	    ts_data->irq_wake = false;
-	}
-
-	for (i = 0; i < 5; i++) {
-		fts_write_reg(FTS_REG_GESTURE_EN, DISABLE);
-		msleep(1);
-		fts_read_reg(FTS_REG_GESTURE_EN, &state);
-		if (state == DISABLE)
-			break;
-	}
+    int i = 0;
+    int ret;
+    u8 state = 0xFF;
+    FTS_VERBOSE("Enter");
+    if (disable_irq_wake(ts_data->irq))
+        FTS_ERROR("disable_irq_wake(irq:%d) fail", ts_data->irq);
+    for (i = 0; i < 5; i++) {
+        fts_write_reg(FTS_REG_GESTURE_EN, DISABLE);
+        msleep(1);
+        fts_read_reg(FTS_REG_GESTURE_EN, &state);
+        if (state == DISABLE)
+            break;
+    }
+    if (i >= 5)
+        FTS_ERROR("make IC exit gesture(resume) fail,state:%x", state);
+    else
+        FTS_INFO("resume from gesture successfully, state: %x", state);
 #ifdef FTS_TOUCHSCREEN_FOD
-	ret = fts_fod_reg_write(FTS_REG_GESTURE_DOUBLETAP_ON, false);
-	if (ret) {
-		FTS_ERROR("[GESTURE]resume from gesture(suspend) failed!\n");
-		return -EIO;
-	}
+    ret = fts_fod_reg_write(FTS_REG_FOD_GEST_STATE, false);
+    if (ret) {
+        FTS_ERROR("[GESTURE CMD ERROR]resume from gesture(suspend) failed!");
+        return -EIO;
+    }
 #endif
-	if (i >= 5)
-		FTS_ERROR("make IC exit gesture(resume) fail,state:%x", state);
-	else
-		FTS_INFO("resume from gesture successfully");
-	FTS_FUNC_EXIT();
-	return 0;
+    FTS_VERBOSE("Exit");
+    return 0;
 }
 
 
@@ -549,7 +540,7 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
 {
     struct input_dev *input_dev = ts_data->input_dev;
 
-    FTS_FUNC_ENTER();
+    FTS_VERBOSE("Enter");
     input_set_capability(input_dev, EV_KEY, KEY_POWER);
     input_set_capability(input_dev, EV_KEY, KEY_GESTURE_U);
     input_set_capability(input_dev, EV_KEY, KEY_GESTURE_UP);
@@ -595,14 +586,14 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
         ts_data->gesture_bmode = GESTURE_BM_TOUCH;
     }
 
-    FTS_FUNC_EXIT();
+    FTS_VERBOSE("Exit");
     return 0;
 }
 
 int fts_gesture_exit(struct fts_ts_data *ts_data)
 {
-    FTS_FUNC_ENTER();
+    FTS_VERBOSE("Enter");
     sysfs_remove_group(&ts_data->dev->kobj, &fts_gesture_group);
-    FTS_FUNC_EXIT();
+    FTS_VERBOSE("Exit");
     return 0;
 }

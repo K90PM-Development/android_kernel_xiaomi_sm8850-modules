@@ -15,18 +15,18 @@
  *
  */
 /*****************************************************************************
-*
-* File Name: focaltech_common.h
-*
-* Author: Focaltech Driver Team
-*
-* Created: 2016-08-16
-*
-* Abstract:
-*
-* Reference:
-*
-*****************************************************************************/
+ *
+ * File Name: focaltech_common.h
+ *
+ * Author: Focaltech Driver Team
+ *
+ * Created: 2016-08-16
+ *
+ * Abstract:
+ *
+ * Reference:
+ *
+ *****************************************************************************/
 
 #ifndef __LINUX_FOCALTECH_COMMON_H__
 #define __LINUX_FOCALTECH_COMMON_H__
@@ -34,39 +34,37 @@
 #include "focaltech_config.h"
 
 /*****************************************************************************
-* Macro definitions using #define
-*****************************************************************************/
-#define FTS_DRIVER_VERSION                  "Focaltech V3.4 20211214"
+ * Macro definitions using #define
+ *****************************************************************************/
+#define FTS_DRIVER_VERSION                  "Focaltech V3.4 20250717"
 
-#define BYTE_OFF_0(x)           (u8)((x) & 0xFF)
-#define BYTE_OFF_8(x)           (u8)(((x) >> 8) & 0xFF)
-#define BYTE_OFF_16(x)          (u8)(((x) >> 16) & 0xFF)
-#define BYTE_OFF_24(x)          (u8)(((x) >> 24) & 0xFF)
-#define FLAGBIT(x)              (0x00000001 << (x))
-#define FLAGBITS(x, y)          ((0xFFFFFFFF >> (32 - (y) - 1)) & (0xFFFFFFFF << (x)))
+#define BYTE_OFF_0(x)                       (u8)((x) & 0xFF)
+#define BYTE_OFF_8(x)                       (u8)(((x) >> 8) & 0xFF)
+#define BYTE_OFF_16(x)                      (u8)(((x) >> 16) & 0xFF)
+#define BYTE_OFF_24(x)                      (u8)(((x) >> 24) & 0xFF)
+#define FLAGBIT(x)                          (0x00000001 << (x))
+#define FLAGBITS(x, y)                      ((0xFFFFFFFF >> (32 - (y) - 1)) & (0xFFFFFFFF << (x)))
 
-#define FLAG_ICSERIALS_LEN      8
-#define FLAG_HID_BIT            10
-#define FLAG_IDC_BIT            11
+#define FLAG_ICSERIALS_LEN                  8
+#define FLAG_HID_BIT                        10
+#define FLAG_IDC_BIT                        11
 
-#define IC_SERIALS              (FTS_CHIP_TYPE & FLAGBITS(0, FLAG_ICSERIALS_LEN-1))
-#define IC_TO_SERIALS(x)        ((x) & FLAGBITS(0, FLAG_ICSERIALS_LEN-1))
-#define FTS_CHIP_IDC            ((FTS_CHIP_TYPE & FLAGBIT(FLAG_IDC_BIT)) == FLAGBIT(FLAG_IDC_BIT))
-#define FTS_HID_SUPPORTTED      ((FTS_CHIP_TYPE & FLAGBIT(FLAG_HID_BIT)) == FLAGBIT(FLAG_HID_BIT))
+#define IC_SERIALS                          (FTS_CHIP_TYPE & FLAGBITS(0, FLAG_ICSERIALS_LEN-1))
+#define IC_TO_SERIALS(x)                    ((x) & FLAGBITS(0, FLAG_ICSERIALS_LEN-1))
+#define FTS_CHIP_IDC                        ((FTS_CHIP_TYPE & FLAGBIT(FLAG_IDC_BIT)) == FLAGBIT(FLAG_IDC_BIT))
+#define FTS_HID_SUPPORTTED                  ((FTS_CHIP_TYPE & FLAGBIT(FLAG_HID_BIT)) == FLAGBIT(FLAG_HID_BIT))
 
-#define FTS_MAX_CHIP_IDS        8
+#define FTS_MAX_CHIP_IDS                    8
 
-#define FTS_CHIP_TYPE_ID        0x92
-#define FTS_CHIP_TYPE_MAPPING { \
+#define FTS_CHIP_TYPE_MAPPING {\
     {0x92, 0x36, 0x83, 0x00, 0x00, 0x00, 0x00, 0x36, 0xA3}, \
-    {0x92, 0x72, 0x56, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}  \
 }
 
-#define FTS_CHIP_ID_MAPPING   { \
-    {0x10, {0x821A, 0x8006} }, \
-    {0x1C, {0x8726, 0x872A, 0x872B} }, \
-    {0x21, {0x820A, 0x820B} }, \
-    {0x92, {0x3683, 0x7256} }, \
+#define FTS_CHIP_ID_MAPPING { \
+{0x10, {0x821A, 0x8006} }, \
+{0x1C, {0x8726, 0x872A, 0x872B} }, \
+{0x21, {0x820A, 0x820B} }, \
+{0x92, {0x5672}}, \
 }
 
 #define FILE_NAME_LENGTH                    128
@@ -81,12 +79,13 @@
 #define FTS_CMD_READ_ID_LEN                 4
 #define FTS_CMD_READ_ID_LEN_INCELL          1
 #define FTS_CMD_READ_INFO                   0x5E
-/*add new macro*/
+
+/* add new macro */
 #define FTS_REG_MONITOR                     0x49
 #define FTS_REG_LOCKDOWN                    0x3B
 #define FTS_LOCKDOWN_LEN                    39
 
-/*register address*/
+/* register address */
 #define FTS_REG_INT_CNT                     0x8F
 #define FTS_REG_FLOW_WORK_CNT               0x91
 #define FTS_REG_WORKMODE                    0x00
@@ -95,7 +94,7 @@
 #define FTS_REG_ESDCHECK_DISABLE            0x8D
 #define FTS_REG_CHIP_ID                     0xA3
 #define FTS_REG_CHIP_ID2                    0x9F
-#define FTS_REG_POWER_MODE                  0xA5    // 0-active,1-idle,3-sleep
+#define FTS_REG_POWER_MODE                  0xA5
 #define FTS_REG_POWER_MODE_SLEEP            0x03
 #define FTS_REG_FW_VER                      0xA6
 #define FTS_REG_VENDOR_ID                   0xA8
@@ -113,9 +112,15 @@
 #define FTS_REG_MODULE_ID                   0xE3
 #define FTS_REG_LIC_VER                     0xE4
 #define FTS_REG_ESD_SATURATE                0xED
-
+#define FTS_REG_FOD_ATTN_TEST               0x07
+#define FTS_PALM_EN                         0x9a
+#define FTS_PALM_DATA                       0x9b
+#define FTS_PALM_ON                         0x05
+#define FTS_PALM_OFF                        0x00
 #define FTS_REG_FOD_OUTPUT_ADDRESS          0xE1
+#define BTN_INFO                            0x152
 #define FTS_REG_GESTURE_DOUBLETAP_ON        0x01
+#define FTS_REG_FOD_GEST_STATE              0x01
 #define FTS_REG_GESTURE_FOD_ON              0x02
 #define FTS_REG_GESTURE_SUPPORT             0xCF
 #define FTS_REG_FOD_ATTN                    0x07
@@ -128,38 +133,33 @@
 #define FTS_PANEL_CHANGE_FPS                0x8A
 #define FTS_GESTURE_CTRL                    0xD1
 #define FTS_GESTURE_DOUBLETAP               0x04
-#define FTS_GESTURE_WEAK_DOUBLETAP          0x05
 #define FTS_GESTURE_AOD                     0x07
+#define FTS_REG_MONITOR                     0x49
+#define FTS_REG_LOCKDOWN                    0x3B
+#define FTS_LOCKDOWN_LEN                    39
 
-#define FTS_SYSFS_ECHO_ON(buf)      (buf[0] == '1')
-#define FTS_SYSFS_ECHO_OFF(buf)     (buf[0] == '0')
 
-#define kfree_safe(pbuf) do  {\
-	kfree(pbuf);\
-	pbuf = NULL;\
+
+#define FTS_SYSFS_ECHO_ON(buf)              (buf[0] == '1')
+#define FTS_SYSFS_ECHO_OFF(buf)             (buf[0] == '0')
+
+#define kfree_safe(pbuf) do {\
+    kfree(pbuf);\
+    pbuf = NULL;\
 } while (0)
 
 /*****************************************************************************
-*  Alternative mode (When something goes wrong, the modules may be able to solve the problem.)
-*****************************************************************************/
+ * Alternative mode (When something goes wrong, the modules may be able to solve the problem.)
+ *****************************************************************************/
 /*
  * point report check
  * default: disable
  */
-#define FTS_POINT_REPORT_CHECK_EN               0
-
-enum FTS_LOG_LEVEL {
-      FTS_LOG_ALWAYS = 0,
-      FTS_LOG_ERROR,
-      FTS_LOG_WARNING,
-      FTS_LOG_INFO,
-      FTS_LOG_DEBUG,
-      FTS_LOG_VERBOSE,
-};
+#define FTS_POINT_REPORT_CHECK_EN           0
 
 /*****************************************************************************
-* Global variable or extern global variabls/functions
-*****************************************************************************/
+ * Global variable or extern global variabls/functions
+ *****************************************************************************/
 struct ft_chip_t {
     u16 type;
     u8 chip_idh;
@@ -184,39 +184,90 @@ struct ts_ic_info {
     struct ft_chip_id_t cid;
 };
 
+enum FTS_CMD_FOD_ATTN {
+    FTS_FOD_ATTN_FACTORY_PIN_LOW = 0,
+    FTS_FOD_ATTN_FACTORY_PIN_HIGH,
+    FTS_FOD_ATTN_FACTORY_PIN_NONE,
+
+    FTS_FOD_ATTN_NORMAL_PIN_LOW = 10,
+    FTS_FOD_ATTN_NORMAL_PIN_HIGH,
+
+    FTS_FOD_ATTN_NORMAL_PIN_LOW_FOREVER = 20,
+    FTS_FOD_ATTN_NORMAL_PIN_LOW_FOREVER_EXIT,
+};
+
 /*****************************************************************************
-* DEBUG function define here
-*****************************************************************************/
+ * DEBUG function define here
+ *****************************************************************************/
+enum FTS_LOG_LEVEL {
+    FTS_LOG_ALWAYS = 0,
+    FTS_LOG_ERROR,
+    FTS_LOG_WARNING,
+    FTS_LOG_INFO,
+    FTS_LOG_DEBUG,
+    FTS_LOG_VERBOSE,
+};
+
+
 #if FTS_DEBUG_EN
-#define FTS_FUNC_ENTER() pr_info("[FTS_TS]%s: Enter\n", __func__)
-#define FTS_FUNC_EXIT() pr_info("[FTS_TS]%s: Exit(%d)\n", __func__, __LINE__)
-#else /* #if FTS_DEBUG_EN*/
-#define FTS_DEBUG(fmt, args...)
-#define FTS_FUNC_ENTER()
-#define FTS_FUNC_EXIT()
-#endif
 
 extern enum FTS_LOG_LEVEL debug_log_level;
-#define FTS_DEBUG(fmt, args...) {if (debug_log_level > FTS_LOG_INFO) pr_info("[FTS_TS/D]%s:" fmt "\n", __func__, ##args);}
-#define FTS_INFO(fmt, args...) \
-do { \
-	struct rtc_time tm; \
-	struct timespec64 tv; \
-	unsigned long local_time; \
-	ktime_get_real_ts64(&tv); \
-	local_time = (u32)(tv.tv_sec - (sys_tz.tz_minuteswest * 60)); \
-	rtc_time64_to_tm(local_time, &tm); \
-	pr_err("[TP-Driver][%02d:%02d:%02d.%03zu] [FTS_TS/I] %s %d: " fmt, tm.tm_hour, tm.tm_min, tm.tm_sec, tv.tv_nsec/1000000, __func__, __LINE__, ##args); \
-} while(0)
 
-#define FTS_ERROR(fmt, args...) \
-do { \
-	struct rtc_time tm; \
-	struct timespec64 tv; \
-	unsigned long local_time; \
-	ktime_get_real_ts64(&tv); \
-	local_time = (u32)(tv.tv_sec - (sys_tz.tz_minuteswest * 60)); \
-	rtc_time64_to_tm(local_time, &tm); \
-	pr_err("[TP-Driver][%02d:%02d:%02d.%03zu] [FTS_TS/E] %s %d: " fmt, tm.tm_hour, tm.tm_min, tm.tm_sec, tv.tv_nsec/1000000, __func__, __LINE__, ##args); \
-} while(0)
+#define TAG     "[FTS_TS"
+
+#define FTS_ALWAYS(fmt, args...)\
+        do {\
+            if (debug_log_level >= FTS_LOG_ALWAYS) {\
+                pr_info(TAG "_A][%s:%d]: " fmt, __func__, __LINE__, ##args);\
+            }\
+        } while (0)
+
+#define FTS_ERROR(fmt, args...)\
+        do {\
+            if (debug_log_level >= FTS_LOG_ERROR) {\
+                pr_info(TAG "_E][%s:%d]: " fmt, __func__, __LINE__, ##args);\
+            }\
+        } while (0)
+
+#define FTS_WARNING(fmt, args...)\
+        do {\
+            if (debug_log_level >= FTS_LOG_WARNING) {\
+                pr_info(TAG "_W][%s:%d]: " fmt, __func__, __LINE__, ##args);\
+            }\
+        } while (0)
+
+#define FTS_INFO(fmt, args...)\
+        do {\
+            if (debug_log_level >= FTS_LOG_INFO) {\
+                pr_info(TAG "_I][%s:%d]: " fmt, __func__, __LINE__, ##args);\
+            }\
+        } while (0)
+
+#define FTS_DEBUG(fmt, args...)\
+        do {\
+            if (debug_log_level >= FTS_LOG_DEBUG) {\
+                pr_info(TAG "_D][%s:%d]: " fmt, __func__, __LINE__, ##args);\
+            }\
+        } while (0)
+
+#define FTS_VERBOSE(fmt, args...)\
+        do {\
+            if (debug_log_level >= FTS_LOG_VERBOSE) {\
+                pr_info(TAG "_V][%s:%d]: " fmt, __func__, __LINE__, ##args);\
+            }\
+        } while (0)
+
+#else /* #if FTS_DEBUG_EN */
+
+#define FTS_ALWAYS(fmt, args...)
+#define FTS_ERROR(fmt, args...)
+#define FTS_WARNING(fmt, args...)
+#define FTS_INFO(fmt, args...)
+#define FTS_DEBUG(fmt, args...)
+#define FTS_VERBOSE(fmt, args...)
+
+#endif
+
+
+
 #endif /* __LINUX_FOCALTECH_COMMON_H__ */

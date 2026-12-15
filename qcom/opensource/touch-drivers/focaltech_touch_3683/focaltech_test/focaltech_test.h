@@ -1,21 +1,21 @@
 /************************************************************************
-* Copyright (c) 2012-2020, FocalTech Systems, Ltd., all rights reserved.
-*
-* File Name: focaltech_test.h
-*
-* Author: Focaltech Driver Team
-*
-* Created: 2016-08-01
-*
-* Abstract: test entry for all IC
-*
-************************************************************************/
+ * Copyright (c) 2012-2020, FocalTech Systems, Ltd., all rights reserved.
+ *
+ * File Name: focaltech_test.h
+ *
+ * Author: Focaltech Driver Team
+ *
+ * Created: 2016-08-01
+ *
+ * Abstract: test entry for all IC
+ *
+ ************************************************************************/
 #ifndef _TEST_LIB_H
 #define _TEST_LIB_H
 
 /*****************************************************************************
-* Included header files
-*****************************************************************************/
+ * Included header files
+ *****************************************************************************/
 
 #include <linux/kernel.h>
 #include <linux/module.h>
@@ -29,31 +29,35 @@
 #include <linux/vmalloc.h>
 #include <linux/time.h>
 #include "../focaltech_core.h"
-//#include "focaltech_test_ini.h"
+#include "focaltech_test_ini.h"
 
 /*****************************************************************************
-* Macro definitions using #define
-*****************************************************************************/
-#define FTS_INI_FILE_PATH                       "/data/"
+ * Macro definitions using #define
+ *****************************************************************************/
+#define FTS_INI_FILE_PATH                       "/mnt/sdcard/"
 #define FTS_CSV_FILE_NAME                       "testdata.csv"
 #define FTS_TXT_FILE_NAME                       "testresult.txt"
-#define false 0
-#define true  1
+#define false                                   0
+#define true                                    1
 #define TEST_ICSERIES_LEN                       (8)
 #define TEST_ICSERIES(x)                        ((x) >> TEST_ICSERIES_LEN)
 
 #define TEST_OPEN_MAX_VALUE                     (255)
-#define BYTES_PER_TIME                          (32)  /* max:128 */
+#define BYTES_PER_TIME                          (32) /* max:128 */
 /* CSV & TXT */
 #define CSV_LINE2_BUFFER_LEN                    (1024)
 #define CSV_BUFFER_LEN                          (1024*80*5)
 #define TXT_BUFFER_LEN                          (1024*80*5)
+#define MAX_SHOW                                (1024)
+#define TEST_SAVE_FAIL_RESULT                   0
 
-//#define TEST_SAVE_FAIL_RESULT                   0
+#define FTS_MAX_COMPATIBLE_TYPE                 4
 
-/*-----------------------------------------------------------
-Test Status
------------------------------------------------------------*/
+#define FTS_TEST_MAX                            3
+
+/*****************************************************************************
+ * Test Status
+ *****************************************************************************/
 #define RESULT_NULL                             0
 #define RESULT_PASS                             1
 #define RESULT_NG                               2
@@ -63,13 +67,13 @@ Test Status
 #define SELFTEST_FAIL                           1
 #define SELFTEST_PASS                           2
 
-#define TX_NUM_MAX                              60
-#define RX_NUM_MAX                              100
-#define SC_NUM_MAX                  ((TX_NUM_MAX) + (RX_NUM_MAX))
+#define TX_NUM_MAX                              20//60
+#define RX_NUM_MAX                              40//100
+#define SC_NUM_MAX                              ((TX_NUM_MAX) + (RX_NUM_MAX))
 #define NUM_MAX_SC                              (144)
 #define KEY_NUM_MAX                             6
-//#define TEST_ITEM_COUNT_MAX                     32
-//#define TEST_ITEM_NAME_MAX                      32
+#define TEST_ITEM_COUNT_MAX                     32
+#define TEST_ITEM_NAME_MAX                      32
 #define TEST_SHORT_RES_MAX                      0xFFFF
 
 /*
@@ -196,9 +200,8 @@ Test Status
 #define FTS_MIN_SORT_SC                         0
 
 /*****************************************************************************
-* enumerations, structures and unions
-*****************************************************************************/
-#if 0
+ * enumerations, structures and unions
+ *****************************************************************************/
 struct item_info {
     char name[TEST_ITEM_NAME_MAX];
     int code;
@@ -216,13 +219,13 @@ struct fts_test_data {
 
 /* incell */
 struct incell_testitem {
-    u32 short_test                  : 1;
-    u32 open_test                   : 1;
-    u32 cb_test                     : 1;
-    u32 rawdata_test                : 1;
-    u32 lcdnoise_test               : 1;
-    u32 keyshort_test               : 1;
-    u32 mux_open_test               : 1;
+    u32 short_test      : 1;
+    u32 open_test       : 1;
+    u32 cb_test         : 1;
+    u32 rawdata_test    : 1;
+    u32 lcdnoise_test   : 1;
+    u32 keyshort_test   : 1;
+    u32 mux_open_test   : 1;
 };
 
 struct incell_threshold_b {
@@ -282,16 +285,18 @@ enum mapping_type {
 };
 
 struct mc_sc_testitem {
-    u32 rawdata_test                : 1;
-    u32 rawdata_uniformity_test     : 1;
-    u32 scap_cb_test                : 1;
-    u32 scap_rawdata_test           : 1;
-    u32 short_test                  : 1;
-    u32 panel_differ_test           : 1;
-    u32 noise_test                  : 1;
-    u32 spi_test                    : 1;
-    u32 auxiliary_freq_noise_test   : 1;
-    u32 rst_test                    : 1;
+    u32 rawdata_test            : 1;
+    u32 rawdata_uniformity_test : 1;
+    u32 scap_cb_test            : 1;
+    u32 scap_rawdata_test       : 1;
+    u32 short_test              : 1;
+    u32 panel_differ_test       : 1;
+    u32 noise_test              : 1;
+    u32 spi_test                : 1;
+    u32 reset_pin_test      : 1;
+    u32 rawshift_test : 1;
+    u32 auxiliary_freq_noise_test : 1;
+    u32 jump_freq_noise_test : 1;
 };
 
 struct mc_sc_threshold_b {
@@ -355,6 +360,7 @@ struct mc_sc_threshold_b {
 
     int mcap_cmb_min;
     int mcap_cmb_max;
+
     int auxiliary_fre_noise_scan_mode;
     int auxiliary_fre_noise_framenum;
 
@@ -376,6 +382,29 @@ struct mc_sc_threshold_b {
     int auxiliary_fre_noise_test_fre5;
     int auxiliary_fre_noise_test_fre5_threshold;
 
+    int jump_fre_noise_scan_mode;
+    int jump_fre_noise_framenum;
+
+    int jump_fre_noise_test_fre0;
+    int jump_fre_noise_test_fre1;
+    int jump_fre_noise_test_fre2;
+    int jump_fre_noise_test_fre3;
+    int jump_fre_noise_test_fre4;
+    int jump_fre_noise_test_fre5;
+    int jump_fre_noise_test_fre_threshold[15];
+
+    int rawshift_fre;
+    int rawshift_fre_frames;
+    int rawshift_fre_threshold;
+    int rawshift_fre_fre0;
+    int rawshift_fre_fre1;
+    int rawshift_fre_fre2;
+    int rawshift_fre_fre3;
+    int rawshift_fre_fre4;
+    int rawshift_fre_fre5;
+    int rawshift_pic;
+    int rawshift_pic_frames;
+    int rawshift_pic_threshold;
 };
 
 struct mc_sc_threshold {
@@ -430,10 +459,10 @@ struct mc_sc_test {
 
 /* sc */
 struct sc_testitem {
-    u32 rawdata_test                : 1;
-    u32 cb_test                     : 1;
-    u32 delta_cb_test               : 1;
-    u32 short_test                  : 1;
+    u32 rawdata_test    : 1;
+    u32 cb_test         : 1;
+    u32 delta_cb_test   : 1;
+    u32 short_test      : 1;
 };
 
 struct sc_threshold_b {
@@ -498,6 +527,20 @@ struct fts_test_node {
     int key_num;
 };
 
+struct _error_data {
+    int col;
+    int row;
+    int cur;
+    int min;
+    int max;
+};
+
+struct item_error_result {
+    int error_data_cnt;
+    struct _error_data error_data[30 * 50];
+};
+
+
 struct fts_test {
     struct fts_ts_data *ts_data;
     struct fts_test_node node;
@@ -518,15 +561,24 @@ struct fts_test {
     int *item5_data;
     int *item6_data;
     int *item7_data;
+    int *item8_data;
+    int *item9_data;
+    int *item10_data;
+
     int *buffer;
     int buffer_length;
     int *node_valid;
     int *node_valid_sc;
     int basic_thr_count;
+    char *csv_file_buf;
     int csv_item_cnt;
     int csv_item_scb;
     int csv_item_sraw;
+    int csv_item_srawfre;
+
+    int csv_item_srawpic;
     int csv_item_af_noise;
+    int csv_item_jf_noise;
     int code1;
     int code2;
     int offset;
@@ -538,6 +590,7 @@ struct fts_test {
     } ic;
 
     struct test_funcs *func;
+    struct proc_dir_entry *proc_csv;
     struct fts_test_data testdata;
     char *testresult;
     int testresult_len;
@@ -546,7 +599,72 @@ struct fts_test {
 #if defined(TEST_SAVE_FAIL_RESULT) && TEST_SAVE_FAIL_RESULT
     struct timeval tv;
 #endif
+    int result_rawshift_pic;
+    int result_rawshift_pic_black;
+    int result_rawshift_pic_white;
+    int result_rawshift_fre;
+
     struct ini_data ini;
+
+    uint8_t lockdown_info[8];
+
+    int result_rawdata_max;
+    int result_rawdata_min;
+    int result_tx_linearity_max;
+    int result_tx_linearity_min;
+    int result_rx_linearity_max;
+    int result_rx_linearity_min;
+    int result_cb_on_max;
+    int result_cb_on_min;
+    int result_cb_off_max;
+    int result_cb_off_min;
+    int result_scap_rawdata_on_max;
+    int result_scap_rawdata_on_min;
+    int result_scap_rawdata_off_max;
+    int result_scap_rawdata_off_min;
+    int result_panel_diff_max;
+    int result_panel_diff_min;
+    int result_noise_max;
+    int result_noise_min;
+    int result_uniformity_min;
+    int result_uniformity_max;
+    int result_uniformity_min_max_hole;
+    int result_af_noise_max[6];
+    int result_af_noise_min[6];
+    int result_jf_noise_max[15];
+    int result_jf_noise_min[15];
+    int result_srawfreq_max[6];
+    int result_srawfreq_min[6];
+    int result_srawfreq_max_max;
+    int result_srawfreq_max_min;
+    int result_srawfreq_min_max;
+    int result_srawfreq_min_min;
+    int result_srawfreq_avg_max;
+    int result_srawfreq_avg_min;
+    int result_srawpic_black_max;
+    int result_srawpic_black_min;
+    int result_srawpic_white_max;
+    int result_srawpic_white_min;
+    int result_srawpic_wb_max;
+    int result_srawpic_wb_min;
+    int itemresult;
+    struct item_error_result rawdata_error_result;
+    struct item_error_result tx_linearity_error_result;
+    struct item_error_result rx_linearity_error_result;
+    struct item_error_result panel_diff_error_result;
+    struct item_error_result cb_on_error_result;
+    struct item_error_result cb_off_error_result;
+    struct item_error_result scap_rawdata_on_error_result;
+    struct item_error_result scap_rawdata_off_error_result;
+    struct item_error_result noise_error_result;
+    struct item_error_result rawshift_freq_error_result;
+    struct item_error_result rawshift_pic_error_result;
+    struct item_error_result af_noise_error_result[6];
+    struct item_error_result jf_noise_error_result[15];
+    struct item_error_result short_error_result;
+
+    int raws_data_fre[9][TX_NUM_MAX *RX_NUM_MAX];
+    int raws_data_pic[3][TX_NUM_MAX *RX_NUM_MAX];
 };
 
 struct test_funcs {
@@ -570,8 +688,18 @@ struct test_funcs {
     int (*data_dump)(int *var, int *param);
 
     void (*save_data_private)(char *buf, int *len);
+    int (*rawshift_fre_test)(void);
+    int (*rawshift_pic_black_test)(void);
+    int (*rawshift_pic_white_test)(void);
+    void (*free_item)(struct fts_test *tdata);
 };
-#endif
+
+enum test_result {
+    TEST_RESULT_INIT,
+    TEST_RESULT_IN_PROGRESS,
+    TEST_RESULT_PASS,
+    TEST_RESULT_FAIL,
+};
 
 enum byte_mode {
     DATA_ONE_BYTE,
@@ -634,6 +762,8 @@ enum csv_itemcode_mc_sc {
     CODE_M_RAWDATA_UNIFORMITY_TEST = 16,
     CODE_M_PANELDIFFER_TEST = 20,
     CODE_M_NOISE_TEST = 14,
+    CODE_M_AF_NOISE_TEST = 17,
+    CODE_M_SRAWSHIFT_TEST = 18,
     CODE_M_CMB_TEST = 39,
 };
 
@@ -643,18 +773,35 @@ enum csv_itemcode_sc {
     CODE_S_DCB_TEST = 14,
 };
 
+
+enum test_item_result {
+    RESULT_NONE = 0,
+    RAWDATA_TEST_RESULT = 1 << 0,
+    UNIFORMITY_TEST_RESULT = 1 << 1,
+    PANEL_DIFF_TEST_RESULT = 1 << 2,
+    NOISE_TEST_RESULT = 1 << 3,
+    SCAP_RAWDATA_TEST_RESULT = 1 << 4,
+    CB_TEST_RESULT = 1 << 5,
+    SHORT_TEST_RESULT = 1 << 6,
+    RST_TEST_RESULT = 1 << 7,
+    RAW_SHIFT_RESULT = 1 << 8,
+    AF_NOISE_TEST_RESULT = 1 << 9,
+    JUMP_NOISE_TEST_RESULT = 1 << 10,
+};
+
 /*****************************************************************************
-* Global variable or extern global variabls/functions
-*****************************************************************************/
+ * Global variable or extern global variabls/functions
+ *****************************************************************************/
 extern struct test_funcs test_func_ft5672;
 
-/*extern struct fts_test *fts_ftest;*/
+extern struct fts_test *fts_ftest;
 
 void sys_delay(int ms);
 int fts_abs(int value);
 void print_buffer(int *buffer, int length, int line_num);
 int fts_test_read_reg(u8 addr, u8 *val);
 int fts_test_write_reg(u8 addr, u8 val);
+int fts_test_write_command(u8 val);
 int fts_test_read(u8 addr, u8 *readbuf, int readlen);
 int fts_test_read_one(u8 addr, u8 *readbuf, int readlen);
 int fts_test_write(u8 addr, u8 *writebuf, int writelen);
@@ -669,7 +816,9 @@ int start_scan(void);
 int get_rawdata(int *data);
 int get_cb_sc(int byte_num, int *cb_buf, enum byte_mode mode);
 bool compare_data(int *data, int min, int max, int min_vk, int max_vk, bool key);
+bool compare_data_new(struct item_error_result *eresult, int *data, int min, int max, int min_vk, int max_vk, bool key);
 bool compare_array(int *data, int *min, int *max, bool key);
+bool compare_array_new(struct item_error_result *eresult, int *data, int *min, int *max, bool key);
 void show_data(int *data, bool key);
 /* mc_sc */
 int mapping_switch(u8 mapping);
@@ -685,9 +834,6 @@ void *fts_malloc(size_t size);
 void fts_free_proc(void *p);
 void fts_test_save_data(char *name, int code, int *data, int datacnt,
                         bool mc_sc, bool key, bool result);
-int fts_test_init_basicinfo(struct fts_test *tdata);
-int fts_test_main_exit(void);
-int fts_test_malloc_free_thr(struct fts_test *tdata, bool allocate);
 
 #define fts_malloc_r(p, size) do {\
     if (NULL == p) {\
@@ -705,30 +851,31 @@ int fts_test_malloc_free_thr(struct fts_test *tdata, bool allocate);
     }\
 } while(0)
 
-#define CSV_SUPPORT             1
-#define TXT_SUPPORT             1
+#define CSV_SUPPORT                             1
+#define TXT_SUPPORT                             0
 
-#define FTS_TEST_DBG(fmt, args...) pr_info("[FTS_TS][TEST]%s:" fmt "\n",  __func__, ##args)
+#define FTS_TEST_DBG(fmt, args...) pr_info("[FTS_TS][TEST]%s:" fmt "\n", __func__, ##args)
 #define FTS_TEST_FUNC_ENTER() pr_info("[FTS_TS][TEST]%s: Enter\n", __func__)
-#define FTS_TEST_FUNC_EXIT()  pr_info("[FTS_TS][TEST]%s: Exit(%d)\n", __func__, __LINE__)
+#define FTS_TEST_FUNC_EXIT() pr_info("[FTS_TS][TEST]%s: Exit(%d)\n", __func__, __LINE__)
 #define FTS_TEST_INFO(fmt, args...) pr_err("[FTS_TS/I][TEST]%s:"fmt"\n", __func__, ##args)
 #define FTS_TEST_ERROR(fmt, args...) pr_err("[FTS_TS/E][TEST]%s:"fmt"\n", __func__, ##args)
 
 #define FTS_TEST_SAVE_INFO(fmt, args...) do { \
     if (fts_ftest->testresult) { \
         fts_ftest->testresult_len += snprintf( \
-        fts_ftest->testresult + fts_ftest->testresult_len, \
-        TXT_BUFFER_LEN, \
-        fmt, ##args);\
+                fts_ftest->testresult + fts_ftest->testresult_len, \
+                TXT_BUFFER_LEN, \
+                fmt, ##args);\
     } \
+    pr_info("[FTS_TS/I][TEST]%s:"fmt"\n", __func__, ##args);\
 } while (0)
 
-#define FTS_TEST_SAVE_ERR(fmt, args...)  do { \
+#define FTS_TEST_SAVE_ERR(fmt, args...) do { \
     if (fts_ftest->testresult && (fts_ftest->testresult_len < TXT_BUFFER_LEN)) { \
         fts_ftest->testresult_len += snprintf( \
-        fts_ftest->testresult + fts_ftest->testresult_len, \
-        TXT_BUFFER_LEN, \
-        fmt, ##args);\
+                fts_ftest->testresult + fts_ftest->testresult_len, \
+                TXT_BUFFER_LEN, \
+                fmt, ##args);\
     } \
     pr_err("[FTS_TS/E][TEST]%s:"fmt"\n", __func__, ##args);\
 } while (0)

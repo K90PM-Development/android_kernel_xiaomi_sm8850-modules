@@ -16,29 +16,29 @@
  */
 
 /************************************************************************
-*
-* File Name: focaltech_spi.c
-*
-*    Author: FocalTech Driver Team
-*
-*   Created: 2019-03-21
-*
-*  Abstract: new spi protocol communication with TP
-*
-*   Version: v1.0
-*
-* Revision History:
-*
-************************************************************************/
+ *
+ * File Name: focaltech_spi.c
+ *
+ *    Author: FocalTech Driver Team
+ *
+ *   Created: 2019-03-21
+ *
+ *  Abstract: new spi protocol communication with TP
+ *
+ *   Version: v1.0
+ *
+ * Revision History:
+ *
+ ************************************************************************/
 
 /*****************************************************************************
-* Included header files
-*****************************************************************************/
+ * Included header files
+ *****************************************************************************/
 #include "focaltech_core.h"
 
 /*****************************************************************************
-* Private constant and macro definitions using #define
-*****************************************************************************/
+ * Private constant and macro definitions using #define
+ *****************************************************************************/
 #define SPI_RETRY_NUMBER            3
 #define CS_HIGH_DELAY               150 /* unit: us */
 #define SPI_BUF_LENGTH              4096
@@ -48,53 +48,62 @@
 #define READ_CMD                    (0x80 | DATA_CRC_EN)
 
 #define SPI_DUMMY_BYTE              3
-#define SPI_HEADER_LENGTH           6   /*CRC*/
+#define SPI_HEADER_LENGTH           6 /*CRC*/
+#define SPI_SYNC_RETRY              3
 /*****************************************************************************
-* Private enumerations, structures and unions using typedef
-*****************************************************************************/
+ * Private enumerations, structures and unions using typedef
+ *****************************************************************************/
 
 /*****************************************************************************
-* Static variables
-*****************************************************************************/
+ * Static variables
+ *****************************************************************************/
 
 /*****************************************************************************
-* Global variable or extern global variabls/functions
-*****************************************************************************/
+ * Global variable or extern global variabls/functions
+ *****************************************************************************/
 
 /*****************************************************************************
-* Static function prototypes
-*****************************************************************************/
+ * Static function prototypes
+ *****************************************************************************/
 
 /*****************************************************************************
-* functions body
-*****************************************************************************/
+ * functions body
+ *****************************************************************************/
 /* spi interface */
 static int fts_spi_transfer(u8 *tx_buf, u8 *rx_buf, u32 len)
 {
-    int ret = 0;
+    int ret = -1;
+    int retry = 0;
     struct spi_device *spi = fts_data->spi;
     struct spi_message msg;
     struct spi_transfer xfer = {
         .tx_buf = tx_buf,
         .rx_buf = rx_buf,
-        .len    = len,
+        .len = len,
     };
 
     spi_message_init(&msg);
     spi_message_add_tail(&xfer, &msg);
 
 #if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
-	if (fts_data && fts_data->pm_suspend) {
-		FTS_ERROR("system suspend, don't transfer.");
-		return -EACCES;
-	}
-#endif
-
-    ret = spi_sync(spi, &msg);
-    if (ret) {
-        FTS_ERROR("spi_sync fail,ret:%d", ret);
-        return ret;
+    if (fts_data && fts_data->pm_suspend) {
+        FTS_ERROR("system suspend, don't transfer.");
+        return -EACCES;
     }
+#endif
+    while (retry < SPI_SYNC_RETRY && ret < 0) {
+        ret = spi_sync(spi, &msg);
+        if (ret < 0) {
+            retry++;
+            mdelay(2);
+        }
+    }
+
+    if (ret < 0)
+        FTS_ERROR("spi_sync fail, ret:%d", ret);
+
+    if (retry != 0)
+        FTS_WARNING("spi_sync retry:%d", retry);
 
     return ret;
 }
@@ -177,18 +186,6 @@ int fts_write(u8 *writebuf, u32 writelen)
     }
 
     mutex_lock(&ts_data->bus_lock);
-#if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
-    pm_stay_awake(fts_data->dev);
-	if (ts_data->pm_suspend) {
-		FTS_ERROR("Touch is in pm_suspend status!\n");
-		ret = wait_for_completion_timeout(&ts_data->pm_completion, msecs_to_jiffies(500));
-		if (!ret) {
-			ret = -EINVAL;
-			FTS_ERROR("wait_for_completion_timeout!\n");
-			goto err_write;
-		}
-	}
-#endif
     if (txlen_need > SPI_BUF_LENGTH) {
         txbuf = kzalloc(txlen_need, GFP_KERNEL);
         if (NULL == txbuf) {
@@ -237,16 +234,13 @@ int fts_write(u8 *writebuf, u32 writelen)
     }
 
 err_write:
-#if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
-    pm_relax(fts_data->dev);
-#endif
     if (txlen_need > SPI_BUF_LENGTH) {
-        
-	    kfree(txbuf);
-	    txbuf = NULL;
 
-	    kfree(rxbuf);
-	    rxbuf = NULL;
+        kfree(txbuf);
+        txbuf = NULL;
+
+        kfree(rxbuf);
+        rxbuf = NULL;
     }
 
     udelay(CS_HIGH_DELAY);
@@ -260,6 +254,7 @@ int fts_write_reg(u8 addr, u8 value)
 
     writebuf[0] = addr;
     writebuf[1] = value;
+    FTS_DEBUG("addr: 0x%x, value: 0x%x", addr, value);
     return fts_write(writebuf, 2);
 }
 
@@ -286,18 +281,6 @@ int fts_read(u8 *cmd, u32 cmdlen, u8 *data, u32 datalen)
     }
 
     mutex_lock(&ts_data->bus_lock);
-#if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
-    pm_stay_awake(fts_data->dev);
-	if (ts_data->pm_suspend) {
-		FTS_ERROR("Touch is in pm_suspend status!\n");
-		ret = wait_for_completion_timeout(&ts_data->pm_completion, msecs_to_jiffies(500));
-		if (!ret) {
-			ret = -EINVAL;
-			FTS_ERROR("wait_for_completion_timeout!\n");
-			goto err_read;
-		}
-	}
-#endif
     if (txlen_need > SPI_BUF_LENGTH) {
         txbuf = kzalloc(txlen_need, GFP_KERNEL);
         if (NULL == txbuf) {
@@ -331,7 +314,7 @@ int fts_read(u8 *cmd, u32 cmdlen, u8 *data, u32 datalen)
 
     for (i = 0; i < SPI_RETRY_NUMBER; i++) {
         ret = fts_spi_transfer(txbuf, rxbuf, txlen);
-        if ((0 == ret) && ((rxbuf[3] & 0xA0) == 0)) {
+        if ((0 == ret) && ((rxbuf[3] & 0xA0) == 0) && (data != NULL)) {
             memcpy(data, &rxbuf[dp], datalen);
             /* crc check */
             if (ctrl & DATA_CRC_EN) {
@@ -359,16 +342,13 @@ int fts_read(u8 *cmd, u32 cmdlen, u8 *data, u32 datalen)
     }
 
 err_read:
-#if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
-    pm_relax(fts_data->dev);
-#endif
     if (txlen_need > SPI_BUF_LENGTH) {
 
-		kfree(txbuf);
-		txbuf = NULL;
+        kfree(txbuf);
+        txbuf = NULL;
 
-		kfree(rxbuf);
-		rxbuf = NULL;
+        kfree(rxbuf);
+        rxbuf = NULL;
     }
 
     udelay(CS_HIGH_DELAY);
@@ -397,18 +377,6 @@ int fts_spi_transfer_direct(u8 *writebuf, u32 writelen, u8 *readbuf, u32 readlen
     }
 
     mutex_lock(&ts_data->bus_lock);
-#if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
-    pm_stay_awake(fts_data->dev);
-	if (ts_data->pm_suspend) {
-		FTS_ERROR("Touch is in pm_suspend status!\n");
-		ret = wait_for_completion_timeout(&ts_data->pm_completion, msecs_to_jiffies(500));
-		if (!ret) {
-			ret = -EINVAL;
-			FTS_ERROR("wait_for_completion_timeout!\n");
-			goto err_spi_dir;
-		}
-	}
-#endif
     if (txlen > SPI_BUF_LENGTH) {
         txbuf = kzalloc(txlen, GFP_KERNEL);
         if (NULL == txbuf) {
@@ -443,16 +411,13 @@ int fts_spi_transfer_direct(u8 *writebuf, u32 writelen, u8 *readbuf, u32 readlen
 
     ret = 0;
 err_spi_dir:
-#if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
-    pm_relax(fts_data->dev);
-#endif
     if (txlen > SPI_BUF_LENGTH) {
 
-            kfree(txbuf);
-            txbuf = NULL;
+        kfree(txbuf);
+        txbuf = NULL;
 
-            kfree(rxbuf);
-            rxbuf = NULL;
+        kfree(rxbuf);
+        rxbuf = NULL;
     }
 
     udelay(CS_HIGH_DELAY);
@@ -462,27 +427,27 @@ err_spi_dir:
 
 int fts_bus_init(struct fts_ts_data *ts_data)
 {
-    FTS_FUNC_ENTER();
+    FTS_VERBOSE("Enter");
     ts_data->bus_tx_buf = kzalloc(SPI_BUF_LENGTH, GFP_KERNEL);
     if (ts_data->bus_tx_buf == NULL) {
-        FTS_ERROR("failed to allocate memory for bus_tx_buf");
+        FTS_ERROR("allocate bus_tx_buf memory failed");
         return -ENOMEM;
     }
 
     ts_data->bus_rx_buf = kzalloc(SPI_BUF_LENGTH, GFP_KERNEL);
     if (ts_data->bus_rx_buf == NULL) {
-        FTS_ERROR("failed to allocate memory for bus_rx_buf");
+        FTS_ERROR("allocate bus_rx_buf memory failed");
         return -ENOMEM;
     }
 
     ts_data->dummy_byte = SPI_DUMMY_BYTE;
-    FTS_FUNC_EXIT();
+    FTS_VERBOSE("Exit");
     return 0;
 }
 
 int fts_bus_exit(struct fts_ts_data *ts_data)
 {
-    FTS_FUNC_ENTER();
+    FTS_VERBOSE("Enter");
     if (ts_data && ts_data->bus_tx_buf) {
         kfree(ts_data->bus_tx_buf);
         ts_data->bus_tx_buf = NULL;
@@ -492,7 +457,6 @@ int fts_bus_exit(struct fts_ts_data *ts_data)
         kfree(ts_data->bus_rx_buf);
         ts_data->bus_rx_buf = NULL;
     }
-    FTS_FUNC_EXIT();
+    FTS_VERBOSE("Exit");
     return 0;
 }
-

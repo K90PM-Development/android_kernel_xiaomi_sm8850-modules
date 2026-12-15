@@ -1,21 +1,21 @@
 /************************************************************************
-* Copyright (c) 2012-2020, Focaltech Systems (R)£¬All Rights Reserved.
-*
-* File Name: focaltech_test_ini.c
-*
-* Author: Focaltech Driver Team
-*
-* Created: 2016-08-01
-*
-* Abstract: parsing function of INI file
-*
-************************************************************************/
+ * Copyright (c) 2012-2020, Focaltech Systems (R)£¬All Rights Reserved.
+ *
+ * File Name: focaltech_test_ini.c
+ *
+ * Author: Focaltech Driver Team
+ *
+ * Created: 2016-08-01
+ *
+ * Abstract: parsing function of INI file
+ *
+ ************************************************************************/
 #include "focaltech_test.h"
 
 /*****************************************************************************
-* Private constant and macro definitions using #define
-*****************************************************************************/
-#define FTS_INI_REQUEST_SUPPORT              1
+ * Private constant and macro definitions using #define
+ *****************************************************************************/
+#define FTS_INI_REQUEST_SUPPORT         1
 
 struct ini_ic_type ic_types[] = {
     {"FT5X46",  0x54000002},
@@ -154,12 +154,12 @@ struct ini_ic_type ic_types[] = {
 };
 
 /*****************************************************************************
-* Global variable or extern global variabls/functions
-*****************************************************************************/
+ * Global variable or extern global variabls/functions
+ *****************************************************************************/
 
 /*****************************************************************************
-* Static function prototypes
-*****************************************************************************/
+ * Static function prototypes
+ *****************************************************************************/
 /* Works only for digits and letters, but small and fast */
 #define TOLOWER(x) ((x) | 0x20)
 static int fts_strncmp(const char *cs, const char *ct, int count)
@@ -167,7 +167,7 @@ static int fts_strncmp(const char *cs, const char *ct, int count)
     u8 c1 = 0, c2 = 0;
 
     while (count) {
-        if  ((*cs == '\0') || (*ct == '\0'))
+        if ((*cs == '\0') || (*ct == '\0'))
             return -1;
         c1 = TOLOWER(*cs++);
         c2 = TOLOWER(*ct++);
@@ -205,14 +205,14 @@ static long fts_atol(char *nptr)
     /* skip whitespace */
     while (fts_isspace((int)(unsigned char)*nptr))
         ++nptr;
-    c = (int)(unsigned char) *nptr++;
+    c = (int)(unsigned char) * nptr++;
     sign = c; /* save sign indication */
     if (c == '-' || c == '+')
-        c = (int)(unsigned char) *nptr++; /* skip sign */
+        c = (int)(unsigned char) * nptr++; /* skip sign */
     total = 0;
     while (fts_isdigit(c)) {
         total = 10 * total + (c - '0'); /* accumulate digit */
-        c = (int)(unsigned char) *nptr++; /* get next char */
+        c = (int)(unsigned char) * nptr++; /* get next char */
     }
     if (sign == '-')
         return -total;
@@ -224,9 +224,7 @@ static int fts_atoi(char *nptr)
 {
     return (int)fts_atol(nptr);
 }
-
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5,10,0)
-#if (defined CONFIG_FACTORY_BUILD) && (defined USER_DEBUG_BUILD)
 static int fts_test_get_ini_size(char *config_name)
 {
     struct file *pfile = NULL;
@@ -243,7 +241,7 @@ static int fts_test_get_ini_size(char *config_name)
     if (NULL == pfile)
         pfile = filp_open(filepath, O_RDONLY, 0);
     if (IS_ERR(pfile)) {
-        FTS_TEST_ERROR("error occured while opening file %s.",  filepath);
+        FTS_TEST_ERROR("error occured while opening file %s.", filepath);
         return -EIO;
     }
 
@@ -251,7 +249,7 @@ static int fts_test_get_ini_size(char *config_name)
     inode = pfile->f_inode;
 
     /* reserved for linux earlier verion */
-    /*inode = pfile->f_dentry->d_inode;*/
+    /* inode = pfile->f_dentry->d_inode; */
 
     fsize = inode->i_size;
     filp_close(pfile, NULL);
@@ -279,7 +277,7 @@ static int fts_test_read_ini_data(char *config_name, char *config_buf)
         pfile = filp_open(filepath, O_RDONLY, 0);
     }
     if (IS_ERR(pfile)) {
-        FTS_TEST_ERROR("error occured while opening file %s.",  filepath);
+        FTS_TEST_ERROR("error occured while opening file %s.", filepath);
         return -EIO;
     }
 
@@ -290,7 +288,7 @@ static int fts_test_read_ini_data(char *config_name, char *config_buf)
     old_fs = get_fs();
     set_fs(KERNEL_DS);
     pos = 0;
-    /*vfs_read(pfile, config_buf, fsize, &pos);*/
+    /* vfs_read(pfile, config_buf, fsize, &pos); */
     vfs_read(pfile, config_buf, fsize, &pos);
     filp_close(pfile, NULL);
     set_fs(old_fs);
@@ -313,7 +311,7 @@ static int fts_test_get_ini_default(struct ini_data *ini, char *fwname)
 
     ini->data = vmalloc(inisize + 1);
     if (ini->data == NULL) {
-        FTS_TEST_ERROR("malloc memory for ini data fail");
+        FTS_TEST_ERROR("malloc ini data memory failed");
         return -ENOMEM;
     }
     memset(ini->data, 0, inisize + 1);
@@ -324,11 +322,10 @@ static int fts_test_get_ini_default(struct ini_data *ini, char *fwname)
         FTS_TEST_ERROR("read ini file fail");
         return -ENODATA;
     }
-    ini->data[inisize] = '\n';  /* last line is null line */
+    ini->data[inisize] = '\n'; /* last line is null line */
 
     return 0;
 }
-#endif //CONFIG_FACTORY_BUILD && USER_DEBUG_BUILD
 #endif
 
 static int fts_test_get_ini_via_request_firmware(struct ini_data *ini, char *fwname)
@@ -341,17 +338,18 @@ static int fts_test_get_ini_via_request_firmware(struct ini_data *ini, char *fwn
     return -EINVAL;
 #endif
 
+    //ini size
     ret = request_firmware(&fw, fwname, dev);
     if (ret == 0) {
         FTS_TEST_INFO("firmware request(%s) success", fwname);
-        ini->data = vmalloc(fw->size + 1);
+        ini->data = vmalloc(fw->size + 2);
         if (ini->data == NULL) {
-            FTS_TEST_ERROR("ini->data buffer vmalloc fail");
+            FTS_TEST_ERROR("ini->data buffer valloc fail");
             ret = -ENOMEM;
         } else {
             memcpy(ini->data, fw->data, fw->size);
-            ini->data[fw->size] = '\n';
-            ini->length = fw->size + 1;
+            ini->data[fw->size + 1] = '\n';
+            ini->length = fw->size + 2;
         }
     } else {
         FTS_TEST_INFO("firmware request(%s) fail,ret=%d", fwname, ret);
@@ -412,7 +410,7 @@ static void print_ini_data(struct ini_data *ini)
     }
 }
 
-static int ini_get_line(char *filedata, char *line_data, int *line_len, int pos, int ini_max_size)
+static int ini_get_line(char *filedata, char *line_data, int *line_len)
 {
     int i = 0;
     int line_length = 0;
@@ -422,10 +420,8 @@ static int ini_get_line(char *filedata, char *line_data, int *line_len, int pos,
     for (i = 0; i < MAX_INI_LINE_LEN; i++) {
         if (('\n' == filedata[i]) || ('\r' == filedata[i])) {
             line_data[line_length++] = '\0';
-            if ((pos + i + 1) < ini_max_size) {
             if (('\n' == filedata[i + 1]) || ('\r' == filedata[i + 1])) {
                 line_length++;
-            }
             }
             break;
         } else {
@@ -540,8 +536,7 @@ static int ini_init_inidata(struct ini_data *ini)
     }
 
     while (pos < ini->length) {
-        memset(line_buffer, 0, MAX_INI_LINE_LEN);
-        ret = ini_get_line(ini->data + pos, line_buffer, &line_len, pos, ini->length);
+        ret = ini_get_line(ini->data + pos, line_buffer, &line_len);
         if (ret < 0) {
             FTS_TEST_ERROR("ini_get_line fail");
             return ret;
@@ -1303,7 +1298,7 @@ static u32 ini_get_ic_code(char *ic_name)
     int ic_types_len = 0;
 
     ini_icname_len = strlen(ic_name);
-    /*type_size = sizeof(ic_types) / sizeof(ic_types[0]);*/
+    /* type_size = sizeof(ic_types) / sizeof(ic_types[0]); */
     type_size = ARRAY_SIZE(ic_types);
     for (i = 0; i < type_size; i++) {
         ic_types_len = strlen(ic_name);
@@ -1330,13 +1325,7 @@ static void ini_init_interface(struct ini_data *ini)
 
     value = ini_get_ic_code(str);
     ini->ic_code = value;
-
-    /* ini version */
-    memset(ini->ini_ver, 0, MAX_KEYWORD_NAME_LEN);
-    memset(str, 0, MAX_KEYWORD_VALUE_LEN);
-    ini_get_string_value("Interface", "INI_VERSION", str);
-    snprintf(ini->ini_ver, MAX_KEYWORD_NAME_LEN, "%s", str);
-    FTS_TEST_INFO("ic name:%s, ic code:%x, limit version: %s", ini->ic_name, ini->ic_code, ini->ini_ver);
+    FTS_TEST_INFO("ic name:%s, ic code:%x", ini->ic_name, ini->ic_code);
 
     if (tdata->func->hwtype == IC_HW_MC_SC) {
         get_value_interface("Normalize_Type", &value);
@@ -1394,16 +1383,14 @@ int fts_test_get_testparam_from_ini(char *config_name)
     ret = fts_test_get_ini_via_request_firmware(ini, config_name);
     if (ret != 0) {
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5,10,0)
-#if (defined CONFIG_FACTORY_BUILD) && (defined USER_DEBUG_BUILD)
-      ret = fts_test_get_ini_default(ini, config_name);
+        ret = fts_test_get_ini_default(ini, config_name);
         if (ret < 0) {
             FTS_TEST_ERROR("get ini(default) fail");
             goto get_ini_err;
         }
-#endif //CONFIG_FACTORY_BUILD && USER_DEBUG_BUILD
 #else
-		FTS_TEST_ERROR("get ini fail");
-		return ret;
+        FTS_TEST_ERROR("get ini fail");
+        return ret;
 #endif
     }
 
@@ -1412,7 +1399,7 @@ int fts_test_get_testparam_from_ini(char *config_name)
 
     ini->tmp = vmalloc(sizeof(struct ini_keyword) * MAX_KEYWORD_NUM);
     if (ini->tmp == NULL) {
-        FTS_TEST_ERROR("malloc memory for ini tmp fail");
+        FTS_TEST_ERROR("malloc ini tmp memory failed");
         ret = -ENOMEM;
         goto get_ini_err;
     }
