@@ -1460,6 +1460,515 @@ struct csiphy_ctrl_t ctrl_reg_2_4_0_sh3 = {
 };
 /* xiaomi add phy reg for sh3 - end */
 
+/* xiaomi add phy reg for 1 - start */
+
+// wide EQ25
+struct csiphy_reg_t datarate_240_4p0Gsps_1[] = {
+	/* AFE Settings */
+	{0x0068, 0xF1, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x006C, 0x07, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0070, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0074, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0078, 0x0C, 0x00, CSIPHY_CDR_LN_SETTINGS},
+	{0x0088, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x008C, 0x38, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0090, 0x02, 0x00, CSIPHY_DEFAULT_PARAMS},
+	/* Datarate Sensitive */
+	{0x000C, 0x1C, 0x00, CSIPHY_SETTLE_CNT_LOWER_BYTE},
+	{0x0008, 0x00, 0x00, CSIPHY_SETTLE_CNT_HIGHER_BYTE},
+	{0x0010, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0014, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+};
+
+// tele EQ24
+struct csiphy_reg_t datarate_240_3p0Gsps_1[] = {
+	/* AFE Settings */
+	{0x0068, 0xF1, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x006C, 0x0F, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0070, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0074, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0078, 0x1C, 0x00, CSIPHY_CDR_LN_SETTINGS},
+	{0x0088, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x008C, 0x30, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0090, 0x02, 0x00, CSIPHY_DEFAULT_PARAMS},
+	/* Datarate Sensitive */
+	{0x000C, 0x20, 0x00, CSIPHY_SETTLE_CNT_LOWER_BYTE},
+	{0x0008, 0x00, 0x00, CSIPHY_SETTLE_CNT_HIGHER_BYTE},
+	{0x0010, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0014, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+};
+
+// tele EQ42
+struct csiphy_reg_t datarate_240_3p0Gsps_1_bp[] = {
+	/* AFE Settings */
+	{0x0068, 0xF1, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x006C, 0x07, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0070, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0074, 0x03, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0078, 0x1C, 0x00, CSIPHY_CDR_LN_SETTINGS},
+	{0x0088, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x008C, 0x70, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0090, 0x02, 0x00, CSIPHY_DEFAULT_PARAMS},
+	/* Datarate Sensitive */
+	{0x000C, 0x20, 0x00, CSIPHY_SETTLE_CNT_LOWER_BYTE},
+	{0x0008, 0x00, 0x00, CSIPHY_SETTLE_CNT_HIGHER_BYTE},
+	{0x0010, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0014, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+};
+
+// uw EQ14
+struct csiphy_reg_t csiphy_2ph_v2_4_0_1_reg[] = {
+	{0x0094, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x00A0, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0090, 0x0F, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0098, 0x08, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0094, 0x07, 0xd1, CSIPHY_DEFAULT_PARAMS},
+	{0x0030, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0028, 0x0A, 0x00, CSIPHY_2PH_SEC_CLK_LN_SETTINGS},
+	{0x0000, 0x8C, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0038, 0xFE, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x002C, 0x01, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0034, 0x0F, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x001C, 0x0A, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0014, 0x20, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x003C, 0xB8, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0004, 0x2C, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0020, 0x00, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0008, 0x19, 0x00, CSIPHY_SETTLE_CNT_LOWER_BYTE},
+	{0x0010, 0x72, 0x00, CSIPHY_DEFAULT_PARAMS},
+	{0x0094, 0xD7, 0x00, CSIPHY_SKEW_CAL},
+	{0x005C, 0x54, 0x00, CSIPHY_SKEW_CAL},
+	{0x0060, 0xBC, 0x00, CSIPHY_SKEW_CAL},
+	{0x0064, 0x7F, 0x00, CSIPHY_SKEW_CAL},
+};
+
+static struct data_rate_reg_info_t data_rate_settings_2_4_0_1[] = {
+	{
+		/* ((80 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 182400000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_80Msps),
+		.data_rate_reg_array[0][0] = datarate_240_80Msps,
+		.data_rate_reg_array[1][0] = datarate_240_80Msps,
+		.data_rate_reg_array[2][0] = datarate_240_80Msps,
+		.data_rate_reg_array[3][0] = datarate_240_80Msps,
+		.data_rate_reg_array[4][0] = datarate_240_80Msps,
+		.data_rate_reg_array[5][0] = datarate_240_80Msps,
+		.data_rate_reg_array[6][0] = datarate_240_80Msps,
+		.data_rate_reg_array[7][0] = datarate_240_80Msps,
+	},
+	{
+		/* ((100 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 228000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_100Msps),
+		.data_rate_reg_array[0][0] = datarate_240_100Msps,
+		.data_rate_reg_array[1][0] = datarate_240_100Msps,
+		.data_rate_reg_array[2][0] = datarate_240_100Msps,
+		.data_rate_reg_array[3][0] = datarate_240_100Msps,
+		.data_rate_reg_array[4][0] = datarate_240_100Msps,
+		.data_rate_reg_array[5][0] = datarate_240_100Msps,
+		.data_rate_reg_array[6][0] = datarate_240_100Msps,
+		.data_rate_reg_array[7][0] = datarate_240_100Msps,
+	},
+	{
+		/* ((200 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 456000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_200Msps),
+		.data_rate_reg_array[0][0] = datarate_240_200Msps,
+		.data_rate_reg_array[1][0] = datarate_240_200Msps,
+		.data_rate_reg_array[2][0] = datarate_240_200Msps,
+		.data_rate_reg_array[3][0] = datarate_240_200Msps,
+		.data_rate_reg_array[4][0] = datarate_240_200Msps,
+		.data_rate_reg_array[5][0] = datarate_240_200Msps,
+		.data_rate_reg_array[6][0] = datarate_240_200Msps,
+		.data_rate_reg_array[7][0] = datarate_240_200Msps,
+	},
+	{
+		/* ((300 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 684000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_300Msps),
+		.data_rate_reg_array[0][0] = datarate_240_300Msps,
+		.data_rate_reg_array[1][0] = datarate_240_300Msps,
+		.data_rate_reg_array[2][0] = datarate_240_300Msps,
+		.data_rate_reg_array[3][0] = datarate_240_300Msps,
+		.data_rate_reg_array[4][0] = datarate_240_300Msps,
+		.data_rate_reg_array[5][0] = datarate_240_300Msps,
+		.data_rate_reg_array[6][0] = datarate_240_300Msps,
+		.data_rate_reg_array[7][0] = datarate_240_300Msps,
+	},
+	{
+		/* ((350 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 798000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_350Msps),
+		.data_rate_reg_array[0][0] = datarate_240_350Msps,
+		.data_rate_reg_array[1][0] = datarate_240_350Msps,
+		.data_rate_reg_array[2][0] = datarate_240_350Msps,
+		.data_rate_reg_array[3][0] = datarate_240_350Msps,
+		.data_rate_reg_array[4][0] = datarate_240_350Msps,
+		.data_rate_reg_array[5][0] = datarate_240_350Msps,
+		.data_rate_reg_array[6][0] = datarate_240_350Msps,
+		.data_rate_reg_array[7][0] = datarate_240_350Msps,
+	},
+	{
+		/* ((400 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 912000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_400Msps),
+		.data_rate_reg_array[0][0] = datarate_240_400Msps,
+		.data_rate_reg_array[1][0] = datarate_240_400Msps,
+		.data_rate_reg_array[2][0] = datarate_240_400Msps,
+		.data_rate_reg_array[3][0] = datarate_240_400Msps,
+		.data_rate_reg_array[4][0] = datarate_240_400Msps,
+		.data_rate_reg_array[5][0] = datarate_240_400Msps,
+		.data_rate_reg_array[6][0] = datarate_240_400Msps,
+		.data_rate_reg_array[7][0] = datarate_240_400Msps,
+	},
+	{
+		/* ((500 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 1140000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_500Msps),
+		.data_rate_reg_array[0][0] = datarate_240_500Msps,
+		.data_rate_reg_array[1][0] = datarate_240_500Msps,
+		.data_rate_reg_array[2][0] = datarate_240_500Msps,
+		.data_rate_reg_array[3][0] = datarate_240_500Msps,
+		.data_rate_reg_array[4][0] = datarate_240_500Msps,
+		.data_rate_reg_array[5][0] = datarate_240_500Msps,
+		.data_rate_reg_array[6][0] = datarate_240_500Msps,
+		.data_rate_reg_array[7][0] = datarate_240_500Msps,
+	},
+	{
+		/* ((600 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 1368000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_600Msps),
+		.data_rate_reg_array[0][0] = datarate_240_600Msps,
+		.data_rate_reg_array[1][0] = datarate_240_600Msps,
+		.data_rate_reg_array[2][0] = datarate_240_600Msps,
+		.data_rate_reg_array[3][0] = datarate_240_600Msps,
+		.data_rate_reg_array[4][0] = datarate_240_600Msps_RFI,
+		.data_rate_reg_array[5][0] = datarate_240_600Msps,
+		.data_rate_reg_array[6][0] = datarate_240_600Msps,
+		.data_rate_reg_array[7][0] = datarate_240_600Msps,
+	},
+	{
+		/* ((700 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 1596000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_700Msps),
+		.data_rate_reg_array[0][0] = datarate_240_700Msps,
+		.data_rate_reg_array[1][0] = datarate_240_700Msps,
+		.data_rate_reg_array[2][0] = datarate_240_700Msps,
+		.data_rate_reg_array[3][0] = datarate_240_700Msps,
+		.data_rate_reg_array[4][0] = datarate_240_700Msps_RFI,
+		.data_rate_reg_array[5][0] = datarate_240_700Msps,
+		.data_rate_reg_array[6][0] = datarate_240_700Msps,
+		.data_rate_reg_array[7][0] = datarate_240_700Msps,
+	},
+	{
+		/* ((800 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 1824000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_800Msps),
+		.data_rate_reg_array[0][0] = datarate_240_800Msps,
+		.data_rate_reg_array[1][0] = datarate_240_800Msps,
+		.data_rate_reg_array[2][0] = datarate_240_800Msps,
+		.data_rate_reg_array[3][0] = datarate_240_800Msps,
+		.data_rate_reg_array[4][0] = datarate_240_800Msps,
+		.data_rate_reg_array[5][0] = datarate_240_800Msps,
+		.data_rate_reg_array[6][0] = datarate_240_800Msps,
+		.data_rate_reg_array[7][0] = datarate_240_800Msps,
+	},
+	{
+		/* ((900 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 2052000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_900Msps),
+		.data_rate_reg_array[0][0] = datarate_240_900Msps,
+		.data_rate_reg_array[1][0] = datarate_240_900Msps,
+		.data_rate_reg_array[2][0] = datarate_240_900Msps,
+		.data_rate_reg_array[3][0] = datarate_240_900Msps,
+		.data_rate_reg_array[4][0] = datarate_240_900Msps,
+		.data_rate_reg_array[5][0] = datarate_240_900Msps,
+		.data_rate_reg_array[6][0] = datarate_240_900Msps,
+		.data_rate_reg_array[7][0] = datarate_240_900Msps,
+	},
+	{
+		/* ((1000 MSpS) * (10^6) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 2280000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_1p0Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_1p0Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_1p0Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_1p0Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_1p0Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_1p0Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_1p0Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_1p0Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_1p0Gsps,
+	},
+	{
+		/* ((1.2 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 2736000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_1p2Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_1p2Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_1p2Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_1p2Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_1p2Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_1p2Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_1p2Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_1p2Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_1p2Gsps,
+	},
+	{
+		/* ((1.5 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 3420000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_1p5Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_1p5Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_1p5Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_1p5Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_1p5Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_1p5Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_1p5Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_1p5Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_1p5Gsps,
+	},
+	{
+		/* ((1.7 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 3876000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_1p7Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_1p7Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_1p7Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_1p7Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_1p7Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_1p7Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_1p7Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_1p7Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_1p7Gsps,
+	},
+	{
+		/* ((2.0 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 4560000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_2p0Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_2p0Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_2p0Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_2p0Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_2p0Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_2p0Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_2p0Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_2p0Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_2p0Gsps
+	},
+	{
+		/* ((2.1 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 4788000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_2p1Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_2p1Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_2p1Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_2p1Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_2p1Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_2p1Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_2p1Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_2p1Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_2p1Gsps,
+	},
+	{
+		/* ((2.35 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 5358000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_2p35Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_2p35Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_2p35Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_2p35Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_2p35Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_2p35Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_2p35Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_2p35Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_2p35Gsps,
+	},
+	{
+		/* ((2.5 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 5700000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_2p5Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_2p5Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_2p5Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_2p5Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_2p5Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_2p5Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_2p5Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_2p5Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_2p5Gsps,
+	},
+	{
+		/* ((2.6 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 5928000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_2p6Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_2p6Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_2p6Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_2p6Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_2p6Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_2p6Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_2p6Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_2p6Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_2p6Gsps,
+	},
+	{
+		/* ((2.8 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 6384000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_2p8Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_2p8Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_2p8Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_2p8Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_2p8Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_2p8Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_2p8Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_2p8Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_2p8Gsps,
+	},
+	{
+		/* ((3.0 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 6840000000,
+		.this_setting_max_choice = 2,
+		.this_setting_current_choice = 0,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_3p0Gsps_1),
+		.data_rate_reg_array[0][0] = datarate_240_3p0Gsps_1,
+		.data_rate_reg_array[1][0] = datarate_240_3p0Gsps_1,
+		.data_rate_reg_array[2][0] = datarate_240_3p0Gsps_1,
+		.data_rate_reg_array[3][0] = datarate_240_3p0Gsps_1,
+		.data_rate_reg_array[4][0] = datarate_240_3p0Gsps_1,
+		.data_rate_reg_array[5][0] = datarate_240_3p0Gsps_1,
+		.data_rate_reg_array[6][0] = datarate_240_3p0Gsps_1,
+		.data_rate_reg_array[7][0] = datarate_240_3p0Gsps_1,
+	},
+	{
+		/* ((3.0 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 6840000000,
+		.this_setting_max_choice = 2,
+		.this_setting_current_choice = 1,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_3p0Gsps_1_bp),
+		.data_rate_reg_array[0][0] = datarate_240_3p0Gsps_1_bp,
+		.data_rate_reg_array[1][0] = datarate_240_3p0Gsps_1_bp,
+		.data_rate_reg_array[2][0] = datarate_240_3p0Gsps_1_bp,
+		.data_rate_reg_array[3][0] = datarate_240_3p0Gsps_1_bp,
+		.data_rate_reg_array[4][0] = datarate_240_3p0Gsps_1_bp,
+		.data_rate_reg_array[5][0] = datarate_240_3p0Gsps_1_bp,
+		.data_rate_reg_array[6][0] = datarate_240_3p0Gsps_1_bp,
+		.data_rate_reg_array[7][0] = datarate_240_3p0Gsps_1_bp,
+	},
+	{
+		/* ((3.3 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 7524000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_3p3Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_3p3Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_3p3Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_3p3Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_3p3Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_3p3Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_3p3Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_3p3Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_3p3Gsps,
+	},
+	{
+		/* ((3.5 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 7980000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_3p5Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_3p5Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_3p5Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_3p5Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_3p5Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_3p5Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_3p5Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_3p5Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_3p5Gsps,
+	},
+	{
+		/* ((4.0 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 9120000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_4p0Gsps_1),
+		.data_rate_reg_array[0][0] = datarate_240_4p0Gsps_1,
+		.data_rate_reg_array[1][0] = datarate_240_4p0Gsps_1,
+		.data_rate_reg_array[2][0] = datarate_240_4p0Gsps_1,
+		.data_rate_reg_array[3][0] = datarate_240_4p0Gsps_1,
+		.data_rate_reg_array[4][0] = datarate_240_4p0Gsps_1,
+		.data_rate_reg_array[5][0] = datarate_240_4p0Gsps_1,
+		.data_rate_reg_array[6][0] = datarate_240_4p0Gsps_1,
+		.data_rate_reg_array[7][0] = datarate_240_4p0Gsps_1,
+	},
+	{
+		/* ((4.5 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 10260000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_4p5Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_4p5Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_4p5Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_4p5Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_4p5Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_4p5Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_4p5Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_4p5Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_4p5Gsps,
+	},
+	{
+		/* ((5.0 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 11400000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_5p0Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_5p0Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_5p0Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_5p0Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_5p0Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_5p0Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_5p0Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_5p0Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_5p0Gsps,
+	},
+	{
+		/* ((5.5 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 12540000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_5p5Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_5p5Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_5p5Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_5p5Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_5p5Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_5p5Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_5p5Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_5p5Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_5p5Gsps,
+	},
+	{
+		/* ((6.0 GSpS) * (10^9) * (2.28 bits/symbol)) rounded value */
+		.bandwidth = 13680000000,
+		.data_rate_reg_array_size = ARRAY_SIZE(datarate_240_6p0Gsps),
+		.data_rate_reg_array[0][0] = datarate_240_6p0Gsps,
+		.data_rate_reg_array[1][0] = datarate_240_6p0Gsps,
+		.data_rate_reg_array[2][0] = datarate_240_6p0Gsps,
+		.data_rate_reg_array[3][0] = datarate_240_6p0Gsps,
+		.data_rate_reg_array[4][0] = datarate_240_6p0Gsps,
+		.data_rate_reg_array[5][0] = datarate_240_6p0Gsps,
+		.data_rate_reg_array[6][0] = datarate_240_6p0Gsps,
+		.data_rate_reg_array[7][0] = datarate_240_6p0Gsps,
+	},
+};
+
+struct data_rate_settings_t data_rate_delta_table_2_4_0_1 = {
+	.num_data_rate_settings = ARRAY_SIZE(data_rate_settings_2_4_0_1),
+	.data_rate_settings = data_rate_settings_2_4_0_1,
+};
+
+struct csiphy_ctrl_t ctrl_reg_2_4_0_1 = {
+	.csiphy_common_reg = csiphy_common_reg_2_4_0,
+	.csiphy_2ph_reg = csiphy_2ph_v2_4_0_1_reg,
+	.csiphy_2ph_clk_ln_reg = csiphy_2ph_v2_4_0_clk_ln_reg,
+	.csiphy_3ph_reg = csiphy_3ph_v2_4_0_reg,
+	.csiphy_reg = &csiphy_v2_4_0,
+	.csiphy_irq_reg = csiphy_irq_reg_2_4_0,
+	.csiphy_reset_enter_regs = csiphy_reset_enter_reg_2_4_0,
+	.csiphy_reset_exit_regs = csiphy_reset_exit_reg_2_4_0,
+	.csiphy_lane_config_reg = csiphy_lane_en_reg_2_4_0,
+	.csiphy_ln_offsets[DPHY_DATA_LANE_POS_0] = 0x0000,
+	.csiphy_ln_offsets[DPHY_DATA_LANE_POS_1] = 0x0400,
+	.csiphy_ln_offsets[DPHY_DATA_LANE_POS_2] = 0x0800,
+	.csiphy_ln_offsets[DPHY_DATA_LANE_POS_3] = 0x0C00,
+	.csiphy_ln_offsets[DPHY_CLOCK_LANE_POS] = 0x0E00,
+	.csiphy_ln_offsets[CPHY_LANE_POS_0] = 0x0200,
+	.csiphy_ln_offsets[CPHY_LANE_POS_1] = 0x0600,
+	.csiphy_ln_offsets[CPHY_LANE_POS_2] = 0x0A00,
+	.data_rates_settings_table = &data_rate_delta_table_2_4_0_1,
+	.csiphy_bist_reg = &bist_setting_2_4_0,
+	.getclockvoting = get_clk_voting_dynamic,
+};
+
+/* xiaomi add phy reg for 1 - end */
+
 /* xiaomi add phy reg for 2 - start */
 struct csiphy_reg_t datarate_240_3p0Gsps_2[] = {
 	/* AFE Settings */
