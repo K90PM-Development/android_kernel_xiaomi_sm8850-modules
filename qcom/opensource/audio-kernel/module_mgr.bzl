@@ -71,6 +71,8 @@ def _define_target_modules(target, variant, registry, modules, product = None, c
 	    soc_label("{}_{}/drivers/soc/qcom/fsa4480_i2c".format(target, variant)),
         soc_label("{}_{}/kernel/trace/qcom_ipc_logging".format(target, variant)),
         soc_label("{}_{}/drivers/soc/qcom/socinfo".format(target, variant)),
+        soc_label("hwid_headers"),
+        soc_label("{}_{}/drivers/misc/hwid".format(target, variant)),
     ] + registry.hdrs)
     kernel_build = soc_label("{}_{}_base_kernel".format(target, variant))
 

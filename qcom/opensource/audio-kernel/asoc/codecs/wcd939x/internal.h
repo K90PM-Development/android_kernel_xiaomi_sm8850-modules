@@ -80,6 +80,7 @@ struct wcd939x_priv {
 	struct snd_soc_component *component;
 	struct device_node *rst_np;
 	struct regmap *regmap;
+	struct regulator *bob_reg;
 
 	struct swr_device *rx_swr_dev;
 	struct swr_device *tx_swr_dev;
@@ -116,6 +117,8 @@ struct wcd939x_priv {
 	bool bcs_dis;
 	bool dapm_bias_off;
 	bool in_2Vpk_mode;
+	bool va_state;
+	bool record_state;
 	struct irq_domain *virq;
 	struct wcd_irq_info irq_info;
 	u32 rx_clk_cnt;

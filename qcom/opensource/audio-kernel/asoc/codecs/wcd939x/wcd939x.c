@@ -34,6 +34,7 @@
 #include <linux/proc_fs.h>
 #include <linux/version.h>
 #include <linux/vmalloc.h>
+#include "hwid.h"
 
 #if IS_ENABLED(CONFIG_QCOM_WCD_USBSS_I2C)
 #include <linux/soc/qcom/wcd939x-i2c.h>
@@ -98,6 +99,10 @@ value << FIELD_SHIFT(register_name, field_name)
 
 #define WCD939X_XTALK_OFFSET \
 		(WCD939X_HPHR_RX_PATH_SEC0 - WCD939X_HPHL_RX_PATH_SEC0)
+
+#define BOB1_REGULATOR_MODE_FAST	0x1
+#define BOB1_REGULATOR_MODE_NORMAL	0x2
+#define WCD939X_HWID_PROJECT_P1		5 /* nezha */
 
 enum {
 	CODEC_TX = 0,
@@ -3627,6 +3632,105 @@ static int wcd939x_bcs_put(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+static const char * const va_state_text[] = {
+	"OFF", "ON", "N/A",
+};
+
+static const struct soc_enum va_state_enum =
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(va_state_text), va_state_text);
+
+static const char * const record_state_text[] = {
+	"OFF", "ON", "N/A",
+};
+
+static const struct soc_enum record_state_enum =
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(record_state_text), record_state_text);
+
+static void set_bob1_mode(bool va_state, bool record_state,
+			  struct wcd939x_priv *wcd939x)
+{
+	int ret;
+	unsigned int mode;
+
+	if (!wcd939x->bob_reg)
+		return;
+
+	dev_info(wcd939x->dev, "record_state is %d, va_state is %d\n",
+		 wcd939x->record_state, wcd939x->va_state);
+
+	if (va_state && !record_state)
+		mode = BOB1_REGULATOR_MODE_NORMAL;
+	else if (record_state)
+		mode = BOB1_REGULATOR_MODE_FAST;
+	else
+		mode = BOB1_REGULATOR_MODE_NORMAL;
+
+	ret = regulator_set_mode(wcd939x->bob_reg, mode);
+	if (ret)
+		dev_err(wcd939x->dev, "BOB1 regulator mode 0x%x setmode fail: %d\n",
+			mode, ret);
+}
+
+static int wcd939x_va_state_get(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component =
+		snd_soc_kcontrol_component(kcontrol);
+	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
+
+	ucontrol->value.integer.value[0] = wcd939x->va_state;
+	dev_info(wcd939x->dev, "get va_state is %d\n", wcd939x->va_state);
+	return 0;
+}
+
+static int wcd939x_va_state_put(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component =
+		snd_soc_kcontrol_component(kcontrol);
+	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
+	uint32_t platform_id;
+
+	wcd939x->va_state = ucontrol->value.integer.value[0];
+	dev_info(wcd939x->dev, "put va_state is %d\n", wcd939x->va_state);
+
+	platform_id = get_hw_version_platform();
+	if (platform_id == WCD939X_HWID_PROJECT_P1)
+		set_bob1_mode(wcd939x->va_state, wcd939x->record_state, wcd939x);
+
+	return 0;
+}
+
+static int wcd939x_record_state_get(struct snd_kcontrol *kcontrol,
+				    struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component =
+		snd_soc_kcontrol_component(kcontrol);
+	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
+
+	ucontrol->value.integer.value[0] = wcd939x->record_state;
+	dev_info(wcd939x->dev, "get record_state is %d\n", wcd939x->record_state);
+	return 0;
+}
+
+static int wcd939x_record_state_put(struct snd_kcontrol *kcontrol,
+				    struct snd_ctl_elem_value *ucontrol)
+{
+	struct snd_soc_component *component =
+		snd_soc_kcontrol_component(kcontrol);
+	struct wcd939x_priv *wcd939x = snd_soc_component_get_drvdata(component);
+	uint32_t platform_id;
+
+	wcd939x->record_state = ucontrol->value.integer.value[0];
+	dev_info(wcd939x->dev, "put record_state is %d\n", wcd939x->record_state);
+
+	platform_id = get_hw_version_platform();
+	if (platform_id == WCD939X_HWID_PROJECT_P1)
+		set_bob1_mode(wcd939x->va_state, wcd939x->record_state, wcd939x);
+
+	return 0;
+}
+
 static const char * const tx_mode_mux_text_wcd9390[] = {
 	"ADC_INVALID", "ADC_HIFI", "ADC_LO_HIF", "ADC_NORMAL", "ADC_LP",
 };
@@ -3766,6 +3870,10 @@ static const struct snd_kcontrol_new wcd939x_snd_controls[] = {
 			wcd939x_tx_master_ch_get, wcd939x_tx_master_ch_put),
 	SOC_ENUM_EXT("DMIC7 ChMap", tx_master_ch_enum,
 			wcd939x_tx_master_ch_get, wcd939x_tx_master_ch_put),
+	SOC_ENUM_EXT("VA State", va_state_enum,
+			wcd939x_va_state_get, wcd939x_va_state_put),
+	SOC_ENUM_EXT("RECORD State", record_state_enum,
+			wcd939x_record_state_get, wcd939x_record_state_put),
 };
 
 static const struct snd_kcontrol_new adc1_switch[] = {
@@ -5743,6 +5851,17 @@ static int wcd939x_probe(struct platform_device *pdev)
 		dev_err(dev, "%s: register_notifier api is null!\n",
 			__func__);
 		return -EINVAL;
+	}
+
+	if (get_hw_version_platform() == WCD939X_HWID_PROJECT_P1) {
+		wcd939x->bob_reg = devm_regulator_get(dev, "audio_bob1");
+		if (IS_ERR(wcd939x->bob_reg)) {
+			ret = PTR_ERR(wcd939x->bob_reg);
+			wcd939x->bob_reg = NULL;
+			dev_err(&pdev->dev, "%s: Failed to get BOB1 regulator: %d\n",
+				__func__, ret);
+			return ret == -EPROBE_DEFER ? ret : -EINVAL;
+		}
 	}
 
 	ret = msm_cdc_enable_static_supplies(&pdev->dev, wcd939x->supplies,
