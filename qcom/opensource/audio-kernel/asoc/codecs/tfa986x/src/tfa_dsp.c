@@ -4406,9 +4406,11 @@ int tfa_wait4manstate(struct tfa_device *tfa, uint16_t bf, uint16_t wait_value, 
 	//TODO use tfa->reg_time;
 	int value, rc;
 	int loop_arg = loop;
-	do
+	do {
 		value = tfa_get_bf(tfa, bf); /* read */
-	while (value < wait_value && --loop);
+		if (value < 0)
+			return value;
+	} while (value != wait_value && --loop);
 
 	rc = loop ? 0 : -ETIME;
 
