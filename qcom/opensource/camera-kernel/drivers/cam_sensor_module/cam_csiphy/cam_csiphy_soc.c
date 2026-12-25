@@ -655,7 +655,8 @@ struct csiphy_aon_ctrl_t* cam_csiphy_get_aon_eq(uint32_t csiphy_hw_version,
 		case CSIPHY_VERSION_V230:
 			break;
 		case CSIPHY_VERSION_V240:
-			if (csiphy_aon_eq_val <= ARRAY_SIZE(ctrl_aon_reg_2_4_0))
+			if (csiphy_aon_eq_val > 0 &&
+				csiphy_aon_eq_val <= ARRAY_SIZE(ctrl_aon_reg_2_4_0))
 				ctrl_aon_reg = &ctrl_aon_reg_2_4_0[csiphy_aon_eq_val-1];
 			break;
 		default:
