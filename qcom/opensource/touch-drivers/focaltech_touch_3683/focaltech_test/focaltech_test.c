@@ -3051,6 +3051,10 @@ int fts_test_exit(struct fts_ts_data *ts_data)
     struct fts_test *tdata = fts_ftest;
     FTS_TEST_FUNC_ENTER();
     sysfs_remove_group(&ts_data->dev->kobj, &fts_test_attribute_group);
+    if (!tdata) {
+        FTS_TEST_FUNC_EXIT();
+        return 0;
+    }
 #if CSV_SUPPORT
     proc_remove(tdata->proc_csv);
     if (tdata->csv_file_buf) {
@@ -3058,7 +3062,8 @@ int fts_test_exit(struct fts_ts_data *ts_data)
         tdata->csv_file_buf = NULL;
     }
 #endif
-    fts_free(fts_ftest);
+    kfree(fts_ftest);
+    fts_ftest = NULL;
     FTS_TEST_FUNC_EXIT();
     return 0;
 }
