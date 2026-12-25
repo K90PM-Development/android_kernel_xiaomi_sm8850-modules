@@ -590,6 +590,7 @@ static ssize_t tfa98xx_dbgfs_dieid_read(struct file *file,
 		{
 			dev_err(&i2c->dev, "Failed to read data register: %d\n",
 					ret);
+			mutex_unlock(&tfa98xx->dsp_lock);
 			return -EIO;
 		}
 	}
