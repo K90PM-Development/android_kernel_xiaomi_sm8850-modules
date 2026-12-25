@@ -382,7 +382,10 @@ static int mi_disp_lhbm_fod_thread_fn(void *arg)
 
 	while (!kthread_should_stop()) {
 		rc = wait_event_interruptible(lhbm_fod->fod_pending_wq,
-				mi_disp_lhbm_fod_thread_should_wake(lhbm_fod));
+				mi_disp_lhbm_fod_thread_should_wake(lhbm_fod) ||
+				kthread_should_stop());
+		if (kthread_should_stop())
+			break;
 		if (rc) {
 			/* Some event woke us up */
 			DISP_WARN("wait_event_interruptible rc = %d\n", rc);
