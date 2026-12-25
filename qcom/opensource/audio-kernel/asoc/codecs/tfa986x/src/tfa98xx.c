@@ -839,6 +839,9 @@ static ssize_t tfa98xx_dbgfs_rpc_send(struct file *file,
 	if (count == 0)
 		return 0;
 
+	if (count > TFA2_MAX_PARAM_SIZE)
+		return -EINVAL;
+
 	/* msg_file.name is not used */
 	msg_file = kmalloc(count + sizeof(TfaFileDsc_t), GFP_KERNEL);
 	if (msg_file == NULL) {
@@ -847,11 +850,13 @@ static ssize_t tfa98xx_dbgfs_rpc_send(struct file *file,
 	}
 	msg_file->size = count;
 
-	if (copy_from_user(msg_file->data, user_buf, count))
+	if (copy_from_user(msg_file->data, user_buf, count)) {
+		kfree(msg_file);
 		return -EFAULT;
+	}
 
 	mutex_lock(&tfa98xx->dsp_lock);
-	if ((msg_file->data[0] == 'M') && (msg_file->data[1] == 'G')) {
+	if (count >= 2 && (msg_file->data[0] == 'M') && (msg_file->data[1] == 'G')) {
 		error = tfaContWriteFile(tfa98xx->tfa, msg_file, 0, 0); /* int vstep_idx, int vstep_msg_idx both 0 */
 		if (error != Tfa98xx_Error_Ok) {
 			pr_debug("[0x%x] tfaContWriteFile error: %d\n", tfa98xx->i2c->addr, error);
