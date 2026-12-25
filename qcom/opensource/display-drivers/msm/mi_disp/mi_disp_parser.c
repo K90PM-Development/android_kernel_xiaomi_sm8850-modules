@@ -145,7 +145,7 @@ static int mi_dsi_panel_parse_demura_config(struct dsi_panel *panel)
 
 	rc = utils->read_u32(utils->data, "mi,mdss-dsi-panel-dc-demura-threshold", &mi_cfg->dc_demura_threshold);
 	if (rc) {
-		mi_cfg->dc_threshold = 607;
+		mi_cfg->dc_demura_threshold = 607;
 		DISP_INFO("default dc demura threshold is %d\n", mi_cfg->dc_demura_threshold);
 	} else {
 		DISP_INFO("dc demura threshold is %d \n", mi_cfg->dc_demura_threshold);
