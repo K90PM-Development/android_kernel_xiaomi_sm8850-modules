@@ -43,6 +43,8 @@ void mi_sde_encoder_save_vsync_info(struct sde_encoder_phys *phys_enc)
 		return;
 
 	info = &sde_enc->mode_info;
+	if (!info->frame_rate)
+		return;
 	config_vsync_period_us = USEC_PER_SEC / info->frame_rate;
 
 	current_ktime = ktime_get();
@@ -109,10 +111,15 @@ ssize_t mi_sde_encoder_calc_hw_vsync_info(struct dsi_display *display,
 	if (valid_count && valid_count > fps / 4) {
 		calc_vsync->measured_vsync_period_ns =
 				valid_total_vsync_period_ns / valid_count;
-	} else {
+	} else if (count) {
 		calc_vsync->measured_vsync_period_ns =
 				total_vsync_period_ns / count;
+	} else {
+		return -EAGAIN;
 	}
+
+	if (!calc_vsync->measured_vsync_period_ns)
+		return -EAGAIN;
 
 	/* Multiplying with 1000 to get fps in floating point */
 	calc_vsync->measured_fps_x1000 =
