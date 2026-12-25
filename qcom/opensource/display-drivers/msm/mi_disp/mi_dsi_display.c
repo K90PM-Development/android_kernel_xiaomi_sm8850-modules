@@ -240,10 +240,11 @@ static ssize_t mi_dsi_display_set_dsi_phy_rw_real(void *display,
 		struct dsi_display_mode_priv_info *priv_info;
 
 		priv_info = cur_mode->priv_info;
-		priv_info->phy_timing_val = buffer;
-		if (priv_info->phy_timing_len && priv_info->phy_timing_len == buf_size) {
+		if (priv_info && priv_info->phy_timing_val &&
+		    priv_info->phy_timing_len && priv_info->phy_timing_len == buf_size) {
 			int i = 0;
 
+			memcpy(priv_info->phy_timing_val, buffer, buf_size * sizeof(*buffer));
 			display_for_each_ctrl(i, dsi_display) {
 				struct dsi_display_ctrl *ctrl;
 
@@ -389,7 +390,7 @@ void mi_dsi_display_set_dsi_phy_rw(struct disp_display *dd_ptr, const char *opt)
 		input_copy = skip_spaces(input_copy);
 	else
 		goto exit_free0;
-	buffer = kzalloc(strlen(input_copy), GFP_KERNEL);
+	buffer = kcalloc(strlen(input_copy) + 1, sizeof(*buffer), GFP_KERNEL);
 	if (!buffer) {
 		goto exit_free1;
 	}
