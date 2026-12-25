@@ -2938,7 +2938,6 @@ static int msm_asoc_machine_remove(struct platform_device *pdev)
 
 	msm_common_snd_deinit(common_pdata);
 	snd_event_master_deregister(&pdev->dev);
-	snd_soc_unregister_card(card);
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 10, 0)
 	return 0;
 #endif
