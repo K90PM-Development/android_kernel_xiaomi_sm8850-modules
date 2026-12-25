@@ -482,7 +482,7 @@ static void deal_with_cmd(u64 cmd, u64 value)
 
 	switch (cmd) {
 		case XM_CSIPHY_CRC_THRESHOLD_DIVISOR: {
-			if ((value >= CAM_IFE_CSID_MIN_CRC_ERR_DIVISOR_XIAOMI) ||
+			if ((value >= CAM_IFE_CSID_MIN_CRC_ERR_DIVISOR_XIAOMI) &&
 				(value <= CAM_IFE_CSID_MAX_CRC_ERR_DIVISOR_XIAOMI)) {
 				valid = 1;
 				cam_csiphy_xm_data.crc_threshold_divisor = value;
