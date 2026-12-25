@@ -1798,19 +1798,19 @@ ssize_t mi_dsi_display_get_debug_param(void *display,
 	return mi_dsi_panel_get_debug_param(dsi_display->panel, buf, size);
 }
 
-module_param_string(oled_wp, oled_wp_info_str, MAX_CMDLINE_PARAM_LEN, 0600);
+module_param_string(oled_wp, oled_wp_info_str, sizeof(oled_wp_info_str), 0600);
 MODULE_PARM_DESC(oled_wp, "msm_drm.oled_wp=<wp info> while <wp info> is 'white point info' ");
 
-module_param_string(sec_oled_wp, sec_oled_wp_info_str, MAX_CMDLINE_PARAM_LEN, 0600);
+module_param_string(sec_oled_wp, sec_oled_wp_info_str, sizeof(sec_oled_wp_info_str), 0600);
 MODULE_PARM_DESC(sec_oled_wp, "msm_drm.sec_oled_wp=<wp info> while <wp info> is 'white point info' ");
 
-module_param_string(panel_build_id, build_id_info_str, MAX_CMDLINE_PARAM_LEN, 0600);
+module_param_string(panel_build_id, build_id_info_str, sizeof(build_id_info_str), 0600);
 MODULE_PARM_DESC(panel_build_id, "msm_drm.panel_build_id=<build id info> while <build id info> is 'panel build id info' ");
 
-module_param_string(panel_cell_id, cell_id_info_str, MAX_CMDLINE_PARAM_LEN, 0600);
+module_param_string(panel_cell_id, cell_id_info_str, sizeof(cell_id_info_str), 0600);
 MODULE_PARM_DESC(panel_cell_id, "msm_drm.panel_cell_id=<cell id> while <cell id> is 'cell id info' ");
 
-module_param_string(sec_cell_id, sec_cell_id_info_str, MAX_CMDLINE_PARAM_LEN, 0600);
+module_param_string(sec_cell_id, sec_cell_id_info_str, sizeof(sec_cell_id_info_str), 0600);
 MODULE_PARM_DESC(sec_cell_id, "msm_drm.sec_cell_id=<cell id> while <cell id> is 'cell id info' ");
 
 module_param_string(debugpolicy, display_debug_policy, MAX_DEBUG_POLICY_CMDLINE_LEN, 0600);
