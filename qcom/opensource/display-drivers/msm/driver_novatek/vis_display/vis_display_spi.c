@@ -153,11 +153,15 @@ int releaseSpiDev(void)
 		} else {
 			kfree(gpu8SpiWriteBuffer);
 		}
+		gpu8SpiWriteBuffer = NULL;
 	}
 
 	if (spi)
 		spi_dev_put(spi);
 	if (spidev) {
+		spin_lock_irq(&spidev->spi_lock);
+		spidev->spi = NULL;
+		spin_unlock_irq(&spidev->spi_lock);
 		if (spidev->rx_buffer) {
 			kfree(spidev->rx_buffer);
 			spidev->rx_buffer = NULL;
@@ -388,8 +392,9 @@ int setDeviceRegisterWithLength(unsigned int u32Addr, const unsigned char *pu8Wr
 	int spi_protocol_time_sum = 0;
 	int spi_transfer_time_sum = 0;
 
-	if (!gpu8SpiWriteBuffer) {
-		VIS_LOG_ERR("SPI Write Buffer is NULL.\n");
+	if (!gpu8SpiWriteBuffer || !pu8WriteData || s32WriteDataLengthinByte <= 0) {
+		VIS_LOG_ERR("Invalid SPI write args (buf=%p, data=%p, len=%d).\n",
+			    gpu8SpiWriteBuffer, pu8WriteData, s32WriteDataLengthinByte);
 		return VIS_ERROR_MEMORY;
 	}
 
@@ -458,8 +463,9 @@ int setDeviceRegisterWithLengthRecursive(unsigned int u32Addr, const unsigned ch
 	int spi_protocol_time_sum = 0;
 	int spi_transfer_time_sum = 0;
 
-	if (!gpu8SpiWriteBuffer) {
-		VIS_LOG_ERR("SPI Write Buffer is NULL.\n");
+	if (!gpu8SpiWriteBuffer || !pu8WriteData || s32WriteDataLengthinByte <= 0) {
+		VIS_LOG_ERR("Invalid SPI write args (buf=%p, data=%p, len=%d).\n",
+			    gpu8SpiWriteBuffer, pu8WriteData, s32WriteDataLengthinByte);
 		return VIS_ERROR_MEMORY;
 	}
 
@@ -871,7 +877,14 @@ int readAmountData(unsigned int u32Addr, unsigned int u32Length, unsigned char *
 {
 	unsigned char cmd[8] = { 0 };
 	unsigned char *tx_buf, *rx_buf;
-	unsigned int buf_len = (((u32Length + 5) / 4) + 1) * 4;
+	unsigned int buf_len;
+
+	if (!pu8ReadData || u32Length == 0 || u32Length > 1020) {
+		VIS_LOG_ERR("Invalid readAmountData args (data=%p, len=%u)\n",
+			    pu8ReadData, u32Length);
+		return VIS_ERROR_FAIL;
+	}
+	buf_len = (((u32Length + 5) / 4) + 1) * 4;
 
 	tx_buf = kzalloc(buf_len, GFP_KERNEL | GFP_DMA);
 	if (!tx_buf) {
@@ -926,17 +939,32 @@ int readAmountData(unsigned int u32Addr, unsigned int u32Length, unsigned char *
 
 int reinitSpiWriteBufferMemory(int s32Type, int s32Length)
 {
+	unsigned char *new_buf;
+
+	if (s32Length <= 0 || s32Length > 1024 * 1024) {
+		VIS_LOG_ERR("Invalid SPI buffer length %d\n", s32Length);
+		return VIS_ERROR_FAIL;
+	}
 	switch (s32Type) {
 	case 0:
-		gs32MemoryLength = s32Length;
-		VIS_LOG_INFO("gs32MemoryLength = %d\n", gs32MemoryLength);
-		kfree(gpu8SpiWriteBuffer);
-		gpu8SpiWriteBuffer = kzalloc(SPI_BUF_ALLOC_LEN(gs32MemoryLength),
-					     GFP_KERNEL | GFP_DMA);
-		if (!gpu8SpiWriteBuffer) {
-			VIS_LOG_ERR("kzalloc (%d) fail\n", gs32MemoryLength);
+		new_buf = kzalloc(SPI_BUF_ALLOC_LEN(s32Length),
+				  GFP_KERNEL | GFP_DMA);
+		if (!new_buf) {
+			VIS_LOG_ERR("kzalloc (%d) fail\n", s32Length);
 			return VIS_ERROR_FAIL;
 		}
+		mutex_lock(&spidev->RegisterAccessLock);
+		if (gs32SpiWriteBufferType)
+			dma_free_coherent(&spidev->spi->dev,
+					  SPI_BUF_ALLOC_LEN(gs32MemoryLength),
+					  gpu8SpiWriteBuffer, dma_addr);
+		else
+			kfree(gpu8SpiWriteBuffer);
+		gpu8SpiWriteBuffer = new_buf;
+		gs32SpiWriteBufferType = 0;
+		gs32MemoryLength = s32Length;
+		mutex_unlock(&spidev->RegisterAccessLock);
+		VIS_LOG_INFO("gs32MemoryLength = %d\n", gs32MemoryLength);
 		break;
 	case 1:
 		gs32MemoryLengthRecursive = s32Length;
