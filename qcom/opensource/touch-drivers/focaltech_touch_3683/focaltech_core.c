@@ -4136,11 +4136,18 @@ int fts_thp_ic_write_interfaces(u8 addr, s32 *value, int value_len)
 {
     u8 hex[4];
     u8 writebuf[512];
-    int input = value[0];
+    int input;
+
+    if (!value || value_len < 1 || value_len > (int)(sizeof(writebuf) - 1)) {
+        FTS_ERROR("invalid thp ic write len:%d", value_len);
+        return -EINVAL;
+    }
+
+    input = value[0];
     writebuf[0] = addr;
     if (htc_ic_mode == IC_MODE_44) {
         int i = 0;
-        int index = 0;
+        int index = 1;
         unsigned int *input_data = value;
         /* analy_open_data(value,input_data); */
         /* input_data = value; */
@@ -4151,7 +4158,7 @@ int fts_thp_ic_write_interfaces(u8 addr, s32 *value, int value_len)
             FTS_INFO("open_data:writebuf[index:%d]:%x\n", index, writebuf[index]);
             ++index;
         }
-        return fts_write(writebuf, value_len);
+        return fts_write(writebuf, value_len + 1);
     } else {
         /* input = integer_conver(value); */
         converhex(hex, input);
