@@ -212,9 +212,18 @@ static enum chip_types get_nfcc_chip_type(struct nfc_dev *nfc_dev)
 	}
 
 	if (rsp[0] == NCI_NTF) {
+		int payload_len = rsp[NCI_PAYLOAD_LEN_IDX];
+
+		if (ret < NCI_HDR_LEN + NFC_CHIP_TYPE_OFF ||
+		    payload_len < NFC_CHIP_TYPE_OFF ||
+		    NCI_HDR_LEN + payload_len > ret) {
+			pr_err("NxpDrv: %s: invalid NCI reset ntf len (ret=%d, payload=%d)\n",
+				__func__, ret, payload_len);
+			goto err_disable_intr;
+		}
 		/* read version info from NCI Reset Notification */
-		rom_version = rsp[NCI_HDR_LEN + rsp[NCI_PAYLOAD_LEN_IDX] - 3];
-		major_version = rsp[NCI_HDR_LEN + rsp[NCI_PAYLOAD_LEN_IDX] - 2];
+		rom_version = rsp[NCI_HDR_LEN + payload_len - 3];
+		major_version = rsp[NCI_HDR_LEN + payload_len - 2];
 		/* determine chip type based on version info */
 		if (rom_version == SN1XX_ROM_VER && major_version == SN1xx_MAJOR_VER)
 			chip_type = CHIP_SN1XX;
@@ -226,11 +235,11 @@ static enum chip_types get_nfcc_chip_type(struct nfc_dev *nfc_dev)
 		pr_debug("NxpDrv: %s:NCI  Core Reset ntf 0x%02x%02x%02x%02x\n",
 			__func__, rsp[0], rsp[1], rsp[2], rsp[3]);
 
-		nfc_dev->nqx_info.info.chip_type = rsp[NCI_HDR_LEN + rsp[NCI_PAYLOAD_LEN_IDX] -
+		nfc_dev->nqx_info.info.chip_type = rsp[NCI_HDR_LEN + payload_len -
 									NFC_CHIP_TYPE_OFF];
 		nfc_dev->nqx_info.info.rom_version = rom_version;
 		nfc_dev->nqx_info.info.fw_major = major_version;
-		nfc_dev->nqx_info.info.fw_minor = rsp[NCI_HDR_LEN + rsp[NCI_PAYLOAD_LEN_IDX] -
+		nfc_dev->nqx_info.info.fw_minor = rsp[NCI_HDR_LEN + payload_len -
 									NFC_FW_MINOR_OFF];
 	}
 err_disable_intr:
