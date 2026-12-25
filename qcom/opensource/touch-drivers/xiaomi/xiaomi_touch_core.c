@@ -187,8 +187,13 @@ void add_common_data_to_buf(s8 touch_id, enum common_data_cmd cmd, enum common_d
 
 	common_data_t *common_data = NULL;
 
-	if (!xiaomi_touch_data)
+	if (!xiaomi_touch_data || !data)
 		return;
+
+	if (length < 0 || length > CMD_DATA_BUF_SIZE) {
+		LOG_ERROR("invalid common data length %d", length);
+		return;
+	}
 
 	LOG_DEBUG("add touch id %d common mode: %d to buffer:%d", touch_id, mode, atomic_read(&xiaomi_touch_data->common_data_buf_index));
 	mutex_lock(&xiaomi_touch_data->common_data_buf_lock);
