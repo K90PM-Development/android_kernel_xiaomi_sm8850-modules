@@ -627,35 +627,44 @@ void update_get_ic_current_value(common_data_t *common_data) {
 	memcpy(&thp_ic_cmd_data_common_data, common_data, sizeof(common_data_t));
 }
 
-CREATE_ATTR(touch_thp_ic_cmd_data, {
+	CREATE_ATTR(touch_thp_ic_cmd_data, {
 		int i = 0;
 		int count = 0;
-		int mode = thp_ic_cmd_data_common_data.mode;
-		char *data_buf = (char *)&thp_ic_cmd_data_common_data.data_buf[1];
-		u16 data_len = thp_ic_cmd_data_common_data.data_len;
-
-		LOG_INFO("mode:%d, cmd:%d\n", mode, thp_ic_cmd_data_common_data.cmd);
+		int mode;
+		char *data_buf;
+		u16 data_len;
+		size_t max_len = sizeof(thp_ic_cmd_data_common_data.data_buf) - sizeof(s32);
 
 		mutex_lock(&thp_ic_read_data_mutex);
+		mode = thp_ic_cmd_data_common_data.mode;
+		data_buf = (char *)&thp_ic_cmd_data_common_data.data_buf[1];
+		data_len = thp_ic_cmd_data_common_data.data_len;
+		LOG_INFO("mode:%d, cmd:%d\n", mode, thp_ic_cmd_data_common_data.cmd);
+
 		if (thp_ic_cmd_data_common_data.cmd != GET_THP_IC_CUR_VALUE) {
 			LOG_ERROR("error, need to read data for ic!");
 			mutex_unlock(&thp_ic_read_data_mutex);
 			return count;
 		}
+		if (data_len > max_len)
+			data_len = max_len;
 
 		for (i = 0; i < data_len; i++) {
 			LOG_INFO("buf[%d]:%x", i, data_buf[i]);
 		}
 		if (mode > THP_IC_CMD_BASE) {
 			if (mode != IC_MODE_49) {
-				for (i = 0; i < data_len; ++i) {
-					count += snprintf(buf + count, PAGE_SIZE - count, "%x", data_buf[i]);
+				for (i = 0; i < data_len && count < PAGE_SIZE - 1; ++i) {
+					count += scnprintf(buf + count, PAGE_SIZE - count, "%x", data_buf[i]);
 				}
-				count += snprintf(buf + count, PAGE_SIZE - count, "\n");
+				if (count < PAGE_SIZE - 1)
+					count += scnprintf(buf + count, PAGE_SIZE - count, "\n");
 			} else {
 				count = analy_poll_data(data_buf, buf);
 			}
 		} else {
+			if (data_len > PAGE_SIZE)
+				data_len = PAGE_SIZE;
 			memcpy(buf, data_buf, data_len);
 			count = data_len;
 		}
