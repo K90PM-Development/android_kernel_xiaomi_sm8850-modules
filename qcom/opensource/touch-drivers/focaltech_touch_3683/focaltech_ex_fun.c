@@ -1261,11 +1261,12 @@ static ssize_t fts_touch_point_show(
     struct input_dev *input_dev = ts_data->input_dev;
 
     mutex_lock(&input_dev->mutex);
-    count += snprintf(buf + count, PAGE_SIZE, "touch point buffer:\n");
-    for (i = 0; i < FTS_TOUCH_DATA_LEN; i++) {
-        count += snprintf(buf + count, PAGE_SIZE, "%02x ", ts_data->touch_buf[i]);
+    count += sysfs_emit_at(buf, count, "touch point buffer:\n");
+    for (i = 0; i < FTS_TOUCH_DATA_LEN && count < PAGE_SIZE - 1; i++) {
+        count += sysfs_emit_at(buf, count, "%02x ", ts_data->touch_buf[i]);
     }
-    count += snprintf(buf + count, PAGE_SIZE, "\n");
+    if (count < PAGE_SIZE - 1)
+        count += sysfs_emit_at(buf, count, "\n");
     mutex_unlock(&input_dev->mutex);
 
     return count;
