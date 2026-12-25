@@ -426,17 +426,22 @@ void mi_dsi_display_set_dsi_porch_rw(struct disp_display *dd_ptr, const char *op
 {
 	unsigned int phy_timming_value;
 
-	if (strncmp(opt, "set", 3) == 0) {
+	if (strncmp(opt, "set ", 4) == 0) {
 		char option[100] = "";
 		char *tmp;
 		int i, ret;
 
 		tmp = (char *)(opt + 4);
-		for (i = 0; i < 100; i++) {
+		for (i = 0; i < (int)(sizeof(option) - 1) && tmp[i] != '\0'; i++) {
 			if (tmp[i] != ',' && tmp[i] != ' ')
 				option[i] = tmp[i];
 			else
 				break;
+		}
+		option[i] = '\0';
+		if (tmp[i] == '\0') {
+			DISP_ERROR("missing value in porch cmd %s\n", opt);
+			return;
 		}
 		tmp += i + 1;
 		ret = sscanf(tmp, "%u\n", &phy_timming_value);
