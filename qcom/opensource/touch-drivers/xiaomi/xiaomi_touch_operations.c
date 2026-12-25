@@ -175,6 +175,7 @@ static int xiaomi_touch_dev_mmap(struct file *file, struct vm_area_struct *vma)
 	unsigned long page;
 	unsigned long pos;
 	dma_addr_t temp_phy_bas = 0;
+	unsigned long max_size = 0;
 	xiaomi_touch_data_t *xiaomi_touch_data = get_xiaomi_touch_data(client_private_data->touch_id);
 	if (!xiaomi_touch_data && client_private_data->mmap_area != 3) {
 		LOG_ERROR("please select touch id first!");
@@ -185,19 +186,33 @@ static int xiaomi_touch_dev_mmap(struct file *file, struct vm_area_struct *vma)
 	if (client_private_data->mmap_area == 1) {
 		LOG_INFO("mmap frame data mmap");
 		temp_phy_bas = xiaomi_touch_data->frame_data_mmap_phy_base;
+		max_size = (unsigned long)xiaomi_touch_data->frame_data_size *
+			   xiaomi_touch_data->frame_data_buf_size;
 	} else if (client_private_data->mmap_area == 2) {
 		LOG_INFO("mmap raw data mmap");
 		temp_phy_bas = xiaomi_touch_data->raw_data_mmap_phy_base;
+		max_size = (unsigned long)xiaomi_touch_data->raw_data_size *
+			   xiaomi_touch_data->raw_data_buf_size;
 	} else if (client_private_data->mmap_area == 3) {
 		LOG_INFO("mmap input event buf mmap");
 		temp_phy_bas = xiaomi_touch->input_event_time_line_phy_base;
+		max_size = PAGE_SIZE * 45;
 	} else if (client_private_data->mmap_area == 4) {
 		LOG_INFO("mmap report point buf mmap");
 		temp_phy_bas = get_report_point_info_phy_addr();
+		max_size = PAGE_SIZE;
+	} else {
+		LOG_ERROR("invalid mmap area %d", client_private_data->mmap_area);
+		return -EINVAL;
 	}
-	if (!temp_phy_bas) {
+	if (!temp_phy_bas || !max_size) {
 		LOG_ERROR("phy bas is NULL, return!");
 		return -1;
+	}
+	if (offset >= max_size || size > max_size - offset) {
+		LOG_ERROR("mmap range out of bounds: offset=%lu size=%lu max=%lu",
+			  offset, size, max_size);
+		return -EINVAL;
 	}
 	pos = (unsigned long)temp_phy_bas + offset;
 	page = pos >> PAGE_SHIFT;
