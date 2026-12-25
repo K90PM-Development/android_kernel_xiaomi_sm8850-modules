@@ -220,7 +220,7 @@ static void qbt_touch_report_event(struct input_handle *handle,
 		return;
 	}
 
-	if (fd_touch->current_slot >= MT_MAX_FINGERS) {
+	if (fd_touch->current_slot < 0 || fd_touch->current_slot >= MT_MAX_FINGERS) {
 		qbt_warn("Touch event current slot: %d received out of bound\n",
 			 fd_touch->current_slot);
 		return;
@@ -231,6 +231,10 @@ static void qbt_touch_report_event(struct input_handle *handle,
 
 	switch (code) {
 	case ABS_MT_SLOT:
+		if (value < 0 || value >= MT_MAX_FINGERS) {
+			qbt_warn("Invalid ABS_MT_SLOT value: %d\n", value);
+			return;
+		}
 		fd_touch->current_slot = value;
 		if (!report_event)
 			event->updated = true;
