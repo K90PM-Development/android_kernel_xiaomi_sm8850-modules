@@ -558,8 +558,11 @@ static ssize_t csiphy_umd_paras_show(struct kobject *kobj, struct kobj_attribute
 static ssize_t csiphy_umd_paras_store(struct kobject *kobj, struct kobj_attribute *attr,
 	const char *buf, size_t count)
 {
+	size_t len = min_t(size_t, count, sizeof(show_buffer) - 1);
+
 	memset(show_buffer, 0, sizeof(show_buffer));
-	memcpy(show_buffer, buf, 64);
+	memcpy(show_buffer, buf, len);
+	show_buffer[len] = '\0';
 	deal_phy_case(show_buffer);
 
 	return count;
@@ -567,7 +570,7 @@ static ssize_t csiphy_umd_paras_store(struct kobject *kobj, struct kobj_attribut
 static ssize_t csiphy_umd_paras_object_show(struct kobject *k, struct attribute *attr, char *buf)
 {
 	struct kobj_attribute *kobj_attr;
-	int ret = -EIO;
+	ssize_t ret = -EIO;
 	kobj_attr = container_of(attr, struct kobj_attribute, attr);
 	if (kobj_attr->show)
 		ret = kobj_attr->show(k, kobj_attr, buf);
@@ -576,10 +579,10 @@ static ssize_t csiphy_umd_paras_object_show(struct kobject *k, struct attribute 
 static ssize_t csiphy_umd_paras_object_store(struct kobject *k, struct attribute *attr, const char *buf, size_t size)
 {
 	struct kobj_attribute *kobj_attr;
-	int ret = -EIO;
+	ssize_t ret = -EIO;
 	kobj_attr = container_of(attr, struct kobj_attribute, attr);
 	if (kobj_attr->store)
-		ret = kobj_attr->store(k, kobj_attr, buf, sizeof(buf));
+		ret = kobj_attr->store(k, kobj_attr, buf, size);
 
 	return ret;
 }
