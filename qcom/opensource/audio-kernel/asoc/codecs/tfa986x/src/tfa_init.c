@@ -1234,7 +1234,8 @@ void tfa9875_ops(struct tfa_device_ops *ops)
 static enum Tfa98xx_Error tfa986x_specific(struct tfa_device *tfa)
 {
 	enum Tfa98xx_Error error = Tfa98xx_Error_Ok;
-	unsigned short value, xor, rc;
+	unsigned short value, xor;
+	int rc;
 	unsigned short irqmask;
 	int type = 0;
 	int rev = tfa->rev;
@@ -1768,7 +1769,8 @@ void tfa986x_ops(struct tfa_device_ops *ops)
 static enum Tfa98xx_Error tfa9865_specific(struct tfa_device *tfa)
 {
 	enum Tfa98xx_Error error = Tfa98xx_Error_Ok;
-	unsigned short value, xor, rc;
+	unsigned short value, xor;
+	int rc;
 	unsigned short irqmask;
 
 	if (tfa->in_use == 0)
