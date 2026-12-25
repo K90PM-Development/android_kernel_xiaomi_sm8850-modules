@@ -4462,9 +4462,22 @@ void tfa_dev_get_tdm_add(struct tfa_device* tfa, uint16_t* tdme, uint16_t* tnbck
 		*tslln = TFA9894_BF_TDMSLLN;
 		*tsize = TFA9894_BF_TDMSSIZE;
 		break;
+	case 0x65:
+		*tdme = TFA9865_BF_TDME;
+		*tnbck = TFA9865_BF_TDMNBCK;
+		*tslln = TFA9865_BF_TDMSLLN;
+		*tsize = TFA9865_BF_TDMSSIZE;
+		break;
+	case 0x66:
+		*tdme = TFA986X_BF_TDME;
+		*tnbck = TFA986X_BF_TDMNBCK;
+		*tslln = TFA986X_BF_TDMSLLN;
+		*tsize = TFA986X_BF_TDMSSIZE;
+		break;
 
 	default:
 		pr_err("unsuported device rev:%x\n", revid);
+		*tdme = *tnbck = *tslln = *tsize = 0xffff;
 		break;
 	}
 }
@@ -4498,6 +4511,8 @@ int tfa_dev_set_tdm_bitwidth(struct tfa_device* tfa, int width)/*SACAS-26*/
 	{
 		uint16_t tdme, tdmnbck, tdmslln,tdmssize;
 		tfa_dev_get_tdm_add(tfa,&tdme,&tdmnbck,&tdmslln,&tdmssize); /*SACAS-26*/
+		if (tdme == 0xffff)
+			return -EINVAL;
 		/* stop tdm */
 		tfa_set_bf(tfa, tdme, 0);
 		tfa_set_bf(tfa, tdmnbck, nbck);
