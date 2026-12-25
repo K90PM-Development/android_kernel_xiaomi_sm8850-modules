@@ -222,6 +222,10 @@ static ssize_t mi_disp_procfs_dsi_phy_rw_write(struct file *filp,
 		return -EINVAL;
 	}
 
+	if (count == 0 || count >= sizeof(cmd_buffer)) {
+		DISP_ERROR("invalid input size %zu\n", count);
+		return -EINVAL;
+	}
 	if (copy_from_user(&cmd_buffer, buf, count)) {
 		DISP_ERROR("copy from user failed\n");
 		ret = -EFAULT;
@@ -285,6 +289,10 @@ static ssize_t mi_disp_procfs_dsi_porch_rw_write(struct file *filp,
 		return -EINVAL;
 	}
 
+	if (count == 0 || count >= sizeof(cmd_buffer)) {
+		DISP_ERROR("invalid input size %zu\n", count);
+		return -EINVAL;
+	}
 	if (copy_from_user(&cmd_buffer, buf, count)) {
 		DISP_ERROR("copy from user failed\n");
 		ret = -EFAULT;
@@ -347,6 +355,10 @@ static ssize_t mi_disp_procfs_pps_rw_write(struct file *filp,
 		return -EINVAL;
 	}
 
+	if (count == 0 || count >= sizeof(cmd_buffer)) {
+		DISP_ERROR("invalid input size %zu\n", count);
+		return -EINVAL;
+	}
 	if (copy_from_user(&cmd_buffer, buf, count)) {
 		DISP_ERROR("copy from user failed\n");
 		ret = -EFAULT;
