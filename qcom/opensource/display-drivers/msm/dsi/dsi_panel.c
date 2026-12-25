@@ -641,8 +641,7 @@ int dsi_panel_power_off(struct dsi_panel *panel)
 			DSI_INFO("mi tddi tddi_gesture_flag power off dont need pmic_reset_gpio!!\n");
 		}
 	} else {
-		if ((gpio_is_valid(panel->reset_config.pmic_reset_gpio) && panel->mi_cfg.pmic_reset_flag) ||
-			(!panel->mi_cfg.pmic_reset_flag&& gpio_is_valid(panel->reset_config.pmic_reset_gpio))) {
+		if (gpio_is_valid(panel->reset_config.pmic_reset_gpio) && !panel->mi_cfg.pmic_reset_flag) {
 			gpio_set_value(panel->reset_config.pmic_reset_gpio, 0);
 			DSI_INFO("set gpio 171 low\n");
 		}
