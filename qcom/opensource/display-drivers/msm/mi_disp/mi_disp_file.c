@@ -187,6 +187,10 @@ static void mi_disp_set_feature_work_handler(struct kthread_work *work)
 
 	mi_dsi_display_set_disp_param(dd_ptr->display, ctl);
 
+	if (ctl->rx_len && ctl->rx_ptr)
+		kfree(ctl->rx_ptr);
+	if (ctl->tx_len && ctl->tx_ptr)
+		kfree(ctl->tx_ptr);
 	kfree(cur_work);
 }
 
@@ -259,12 +263,20 @@ static int mi_disp_ioctl_set_feature(struct disp_feature_client *client, void *d
 				}
 
 				if (req->base.flag == MI_DISP_FLAG_NONBLOCK) {
+					if (req->rx_len) {
+						ret = -EINVAL;
+						goto err_free_rx;
+					}
 					ret = mi_disp_set_feature_queue_work(dd_ptr, &ctl, sizeof(ctl));
+					if (!ret) {
+						ctl.tx_ptr = NULL;
+						ctl.rx_ptr = NULL;
+					}
 				} else {
 					ret = mi_dsi_display_set_disp_param(dd_ptr->display, &ctl);
 				}
 
-				if (req->rx_len && !ret) {
+				if (req->rx_len && !ret && ctl.rx_ptr) {
 					if (copy_to_user((void __user *)req->rx_ptr, ctl.rx_ptr,
 						ctl.rx_len) != 0) {
 						ret = -EFAULT;
@@ -916,6 +928,10 @@ static void mi_disp_ioctl_set_count_info_work_handler(struct kthread_work *work)
 
 	mi_dsi_display_set_count_info(dd_ptr->display, count_info);
 
+	if (count_info->rx_len && count_info->rx_ptr)
+		kfree(count_info->rx_ptr);
+	if (count_info->tx_len && count_info->tx_ptr)
+		kfree(count_info->tx_ptr);
 	kfree(cur_work);
 }
 
@@ -988,12 +1004,20 @@ static int mi_disp_ioctl_set_count_info(struct disp_feature_client *client, void
 				}
 
 				if (req->base.flag == MI_DISP_FLAG_NONBLOCK) {
+					if (req->rx_len) {
+						ret = -EINVAL;
+						goto err_free_rx;
+					}
 					ret = mi_disp_ioctl_set_count_info_queue_work(dd_ptr, &count_info, sizeof(count_info));
+					if (!ret) {
+						count_info.tx_ptr = NULL;
+						count_info.rx_ptr = NULL;
+					}
 				} else {
 					ret = mi_dsi_display_set_count_info(dd_ptr->display, &count_info);
 				}
 
-				if (req->rx_len && !ret) {
+				if (req->rx_len && !ret && count_info.rx_ptr) {
 					if (copy_to_user((void __user *)req->rx_ptr, count_info.rx_ptr,
 						count_info.rx_len) != 0) {
 						ret = -EFAULT;
