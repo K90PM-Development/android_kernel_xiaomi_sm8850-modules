@@ -1631,7 +1631,12 @@ static int tfa98xx_spksw_gpio_get(struct snd_kcontrol *kcontrol,
 	struct snd_soc_component *codec = snd_soc_kcontrol_component(kcontrol);
 	struct tfa98xx *tfa98xx = snd_soc_component_get_drvdata(codec);
 
-	int current_level = gpio_get_value_cansleep(tfa98xx->spk_sw_gpio);
+	int current_level;
+
+	if (!gpio_is_valid(tfa98xx->spk_sw_gpio))
+		return -EINVAL;
+
+	current_level = gpio_get_value_cansleep(tfa98xx->spk_sw_gpio);
 	dev_info(&tfa98xx->i2c->dev, "spk_sw level cached = %d, actual = %d\n",
 					tfa98xx->spk_sw_level, current_level);
 
@@ -1654,6 +1659,9 @@ static int tfa98xx_spksw_gpio_put(struct snd_kcontrol *kcontrol,
 	int spk_sw_gpio = ucontrol->value.enumerated.item[0];
 
 	dev_info(&tfa98xx->i2c->dev, "spk_sw = %d\n", spk_sw_gpio);
+
+	if (!gpio_is_valid(tfa98xx->spk_sw_gpio))
+		return -EINVAL;
 
 	gpio_set_value_cansleep(tfa98xx->spk_sw_gpio, !!spk_sw_gpio);
 
