@@ -2042,8 +2042,7 @@ static int fts_pinctrl_select_spimode(struct fts_ts_data *ts)
     int ret = 0;
     if (ts->pinctrl) {
         if (IS_ERR_OR_NULL(ts->pinctrl_state_spimode)) {
-            devm_pinctrl_put(ts->pinctrl);
-            ts->pinctrl = NULL;
+            FTS_INFO("pmx_gt_spi_mode pinctrl state not defined, keeping pinctrl");
         } else {
             ret = pinctrl_select_state(ts->pinctrl, ts->pinctrl_state_spimode);
             if (ret < 0)
