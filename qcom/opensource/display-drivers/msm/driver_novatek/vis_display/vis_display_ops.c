@@ -2271,14 +2271,6 @@ static int vis_display_host_probe(struct spi_device *spi)
 	int status;
 
 	VIS_LOG_INFO("%s[%d]\n", __func__, __LINE__);
-	vis_display_spidev.parent = NULL;
-	status = misc_register(&vis_display_spidev);
-	if (status < 0) {
-		VIS_LOG_ERR("misc_register : %d\n", status);
-		return status;
-	}
-	VIS_LOG_INFO("%s[%d]\n", __func__, __LINE__);
-
 	spi->bits_per_word = 8;
 	setSpiDev(spi);
 	vis_ops_initVisDriverStatus();
@@ -2286,14 +2278,24 @@ static int vis_display_host_probe(struct spi_device *spi)
 	vis_dsi_initVisDsiStatus();
 	vis_notify_init();
 
+	vis_display_spidev.parent = NULL;
+	status = misc_register(&vis_display_spidev);
+	if (status < 0) {
+		VIS_LOG_ERR("misc_register : %d\n", status);
+		vis_notify_exit();
+		releaseSpiDev();
+		return status;
+	}
+
 	VIS_LOG_INFO("%s[%d]\n", __func__, __LINE__);
-	return status;
+	return 0;
 }
 
 static void vis_display_host_remove(struct spi_device *spi)
 {
-	releaseSpiDev();
 	misc_deregister(&vis_display_spidev);
+	vis_notify_exit();
+	releaseSpiDev();
 }
 
 static const struct of_device_id vis_display_of_match[] = {
