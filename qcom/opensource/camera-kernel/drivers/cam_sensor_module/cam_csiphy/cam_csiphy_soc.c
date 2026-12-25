@@ -595,9 +595,13 @@ static const struct sysfs_ops csiphy_umd_paras_sysfs_ops = {
 	.store = csiphy_umd_paras_object_store,
 };
 
+static void csiphy_umd_paras_release(struct kobject *kobj)
+{
+}
+
 static struct kobj_type csiphy_umd_paras_object_type = {
 	.sysfs_ops = &csiphy_umd_paras_sysfs_ops,
-	.release	= NULL,
+	.release	= csiphy_umd_paras_release,
 };
 static void csiphy_umd_paras_kobj_init(void)
 {
@@ -612,7 +616,7 @@ static void csiphy_umd_paras_kobj_init(void)
 	if (rc < 0) {
 		CAM_ERR(CAM_CPAS,
 			"Failed to create debug attribute, rc=%d\n", rc);
-		sysfs_remove_file(&csiphy_umd_paras_kobject, &csiphy_umd_paras_attribute.attr);
+		kobject_put(&csiphy_umd_paras_kobject);
 	}
 	return ;
 }
