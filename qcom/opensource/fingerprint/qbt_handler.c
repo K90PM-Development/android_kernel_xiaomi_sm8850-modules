@@ -763,7 +763,6 @@ static ssize_t qbt_read(struct file *filp, char __user *ubuf, size_t cnt, loff_t
 	drvdata = filp->private_data;
 	minor_no = iminor(filp->f_path.dentry->d_inode);
 	scratch_buf = &drvdata->scrath_buf;
-	memset(scratch_buf, 0, sizeof(*scratch_buf));
 
 	if (minor_no == MINOR_NUM_FD) {
 		if (cnt < sizeof(*scratch_buf)) {
@@ -797,6 +796,7 @@ static ssize_t qbt_read(struct file *filp, char __user *ubuf, size_t cnt, loff_t
 
 	if (minor_no == MINOR_NUM_FD) {
 		mutex_lock(&drvdata->fd_events_mutex);
+		memset(scratch_buf, 0, sizeof(*scratch_buf));
 
 		scratch_buf->num_events = kfifo_len(&drvdata->fd_events);
 
@@ -815,26 +815,32 @@ static ssize_t qbt_read(struct file *filp, char __user *ubuf, size_t cnt, loff_t
 			(unsigned long)ktime_to_us(ktime_get()));
 		num_bytes = copy_to_user(ubuf, scratch_buf, sizeof(*scratch_buf));
 		mutex_unlock(&drvdata->fd_events_mutex);
+		if (num_bytes != 0) {
+			qbt_warn("Could not copy %ld bytes\n", num_bytes);
+			return -EFAULT;
+		}
+		return sizeof(*scratch_buf);
 	} else if (minor_no == MINOR_NUM_IPC) {
 		mutex_lock(&drvdata->ipc_events_mutex);
 		if (!kfifo_get(&drvdata->ipc_events, &fw_event)) {
 			qbt_err("IPC events fifo: error removing item\n");
-			num_bytes = -EIO;
-		} else {
-			qbt_info("IPC event %d at minor no %d read at time %lu uS\n",
-				 (int)fw_event.ev, minor_no,
-				 (unsigned long)ktime_to_us(ktime_get()));
-			num_bytes = copy_to_user(ubuf, &fw_event.ev, sizeof(fw_event.ev));
+			mutex_unlock(&drvdata->ipc_events_mutex);
+			return -EIO;
 		}
+		qbt_info("IPC event %d at minor no %d read at time %lu uS\n",
+			 (int)fw_event.ev, minor_no,
+			 (unsigned long)ktime_to_us(ktime_get()));
+		num_bytes = copy_to_user(ubuf, &fw_event.ev, sizeof(fw_event.ev));
 		mutex_unlock(&drvdata->ipc_events_mutex);
-	} else {
-		qbt_err("Invalid minor number\n");
+		if (num_bytes != 0) {
+			qbt_warn("Could not copy %ld bytes\n", num_bytes);
+			return -EFAULT;
+		}
+		return sizeof(fw_event.ev);
 	}
-	if (num_bytes != 0)
-		qbt_warn("Could not copy %ld bytes\n", num_bytes);
 
-	qbt_debug("Exit\n");
-	return num_bytes;
+	qbt_err("Invalid minor number\n");
+	return -EINVAL;
 }
 
 static __poll_t qbt_poll(struct file *filp, struct poll_table_struct *wait)
