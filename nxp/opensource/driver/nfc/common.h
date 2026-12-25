@@ -151,8 +151,8 @@ do { \
 } while (0)
 
 #ifdef NFC_SECURE_PERIPHERAL_ENABLED
-static struct semaphore sem_eSE_pwr_off;
-static bool chk_eSE_pwr_off;
+extern struct semaphore sem_eSE_pwr_off;
+extern bool chk_eSE_pwr_off;
 #endif
 
 enum ese_ioctl_request {

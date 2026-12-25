@@ -26,6 +26,11 @@
 #include <linux/delay.h>
 #include <linux/pinctrl/qcom-pinctrl.h>
 #include "common.h"
+
+#ifdef NFC_SECURE_PERIPHERAL_ENABLED
+struct semaphore sem_eSE_pwr_off;
+bool chk_eSE_pwr_off;
+#endif
 bool secure_peripheral_not_found = true;
 
 
