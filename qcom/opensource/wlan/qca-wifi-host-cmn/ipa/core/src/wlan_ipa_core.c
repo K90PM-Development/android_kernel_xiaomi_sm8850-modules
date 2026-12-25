@@ -6621,6 +6621,7 @@ QDF_STATUS wlan_ipa_uc_ol_init(struct wlan_ipa_priv *ipa_ctx,
 				qdf_cancel_work(&ipa_ctx->mcc_work);
 				wlan_ipa_teardown_sys_pipe(ipa_ctx);
 			}
+			ipa_ctx->uc_loaded = false;
 			goto free_res;
 		}
 		ipa_log_info("TX buffers mapped to IPA");
