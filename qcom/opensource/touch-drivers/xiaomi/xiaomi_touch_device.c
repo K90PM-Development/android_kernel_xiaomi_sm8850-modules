@@ -266,24 +266,31 @@ static struct input_dev *report_finger_event(s8 touch_id, hal_report_piont_t *re
 {
 	static unsigned long finger_report_point_bitmap = 0;
 	struct input_dev *input_dev = input_devs[touch_id];
+	hal_report_piont_t point = *report_point;
+	u8 slot = point.finger.prop[FINGER_SLOT];
+
 	if (input_dev == NULL) {
 		LOG_INFO("touch id %d input device is empty ,fail to report!", touch_id);
 		return NULL;
 	}
-	if (report_point->finger.point_action != ACTION_UP) {
+	if (slot >= MAX_TOUCH_ID || slot >= BITS_PER_LONG) {
+		LOG_ERROR("touch id %d invalid finger slot %u", touch_id, slot);
+		return NULL;
+	}
+	if (point.finger.point_action != ACTION_UP) {
 		input_report_key(input_dev, BTN_TOUCH, 1);
 		input_report_key(input_dev, BTN_TOOL_FINGER, 1);
-		input_mt_slot(input_dev, report_point->finger.prop[FINGER_SLOT]);
+		input_mt_slot(input_dev, slot);
 		input_mt_report_slot_state(input_dev, MT_TOOL_FINGER, 1);
-		input_report_abs(input_dev, ABS_MT_POSITION_X, report_point->finger.x);
-		input_report_abs(input_dev, ABS_MT_POSITION_Y, report_point->finger.y);
-		input_report_abs(input_dev, ABS_MT_TOUCH_MAJOR, report_point->finger.prop[FINGER_MAJOR]);
-		input_report_abs(input_dev, ABS_MT_TOUCH_MINOR, report_point->finger.prop[FINGER_MINOR]);
-		__set_bit(report_point->finger.prop[FINGER_SLOT], &finger_report_point_bitmap);
+		input_report_abs(input_dev, ABS_MT_POSITION_X, point.finger.x);
+		input_report_abs(input_dev, ABS_MT_POSITION_Y, point.finger.y);
+		input_report_abs(input_dev, ABS_MT_TOUCH_MAJOR, point.finger.prop[FINGER_MAJOR]);
+		input_report_abs(input_dev, ABS_MT_TOUCH_MINOR, point.finger.prop[FINGER_MINOR]);
+		__set_bit(slot, &finger_report_point_bitmap);
 	} else {
-		input_mt_slot(input_dev, report_point->finger.prop[FINGER_SLOT]);
+		input_mt_slot(input_dev, slot);
 		input_mt_report_slot_state(input_dev, MT_TOOL_FINGER, 0);
-		__clear_bit(report_point->finger.prop[FINGER_SLOT], &finger_report_point_bitmap);
+		__clear_bit(slot, &finger_report_point_bitmap);
 	}
 	if (finger_report_point_bitmap == 0) {
 		input_report_key(input_dev, BTN_TOUCH, 0);
@@ -335,6 +342,10 @@ int report_touch_event(s8 touch_id, u8 event_count)
 	if (event == NULL) {
 		LOG_ERROR("event memory is NULL");
 		return -1;
+	}
+	if (event_count > PAGE_SIZE / sizeof(hal_report_piont_t)) {
+		LOG_ERROR("event count %u exceeds mmap page capacity", event_count);
+		return -EINVAL;
 	}
 	mutex_lock(&ts_report_mutex[touch_id]);
 
