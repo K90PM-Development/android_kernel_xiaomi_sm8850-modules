@@ -335,7 +335,7 @@ static int nfc_gpio_info(struct nfc_dev *nfc_dev, unsigned long arg)
 		gpios_status |= (value & GPIO_STATUS_MASK_BITS)<<(GPIO_POS_SHIFT_VAL*i);
 	}
 	ret = copy_to_user((uint32_t *) arg, &gpios_status, sizeof(value));
-	if (ret < 0) {
+	if (ret) {
 		pr_err("NxpDrv: %s : Unable to copy data from kernel space to user space", __func__);
 		return -EFAULT;
 	}
