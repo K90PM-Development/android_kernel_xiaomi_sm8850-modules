@@ -1534,6 +1534,18 @@ static void qbt_cleanup(struct platform_device *pdev)
 	if (!drvdata)
 		return;
 
+	mutex_lock(&drvdata->mutex);
+	if (drvdata->is_wuhb_connected && drvdata->fd_gpio.irq > 0 &&
+	    drvdata->fd_gpio.irq_enabled) {
+		disable_irq(drvdata->fd_gpio.irq);
+		drvdata->fd_gpio.irq_enabled = false;
+	}
+	if (drvdata->fw_ipc.irq > 0 && drvdata->fw_ipc.irq_enabled) {
+		disable_irq(drvdata->fw_ipc.irq);
+		drvdata->fw_ipc.irq_enabled = false;
+	}
+	mutex_unlock(&drvdata->mutex);
+
 	input_unregister_handler(&qbt_touch_handler);
 	cancel_work_sync(&drvdata->fd_touch.work);
 	cancel_work_sync(&drvdata->fd_gpio.work);
