@@ -90,6 +90,8 @@ struct finger_detect_touch {
 	int					  delta_X[MT_MAX_FINGERS];
 	int					  delta_Y[MT_MAX_FINGERS];
 	int						     current_slot;
+	bool						     report_event;
+	spinlock_t						     lock;
 };
 
 struct fd_userspace_buf {
@@ -124,6 +126,10 @@ struct qbt_drvdata {
 	wait_queue_head_t			       read_wait_queue_fd;
 	wait_queue_head_t			      read_wait_queue_ipc;
 	bool						is_wuhb_connected;
+	bool					      fd_irq_wake_enabled;
+	bool					     ipc_irq_wake_enabled;
+	struct wakeup_source				       *irq_ws;
+	atomic_t					   irq_ws_refcount;
 	struct fd_userspace_buf				       scrath_buf;
 	atomic_t					wakelock_acquired;
 
@@ -144,6 +150,24 @@ static void qbt_release_wakelock(struct qbt_drvdata *drvdata)
 	qbt_info("Releasing wakelock\n");
 	pm_relax(drvdata->dev);
 	atomic_set(&drvdata->wakelock_acquired, 0);
+}
+
+static void qbt_acquire_work_wakelock(struct qbt_drvdata *drvdata, unsigned int timeout_ms)
+{
+	if (!drvdata->irq_ws)
+		return;
+	atomic_inc(&drvdata->irq_ws_refcount);
+	__pm_wakeup_event(drvdata->irq_ws, timeout_ms);
+}
+
+static void qbt_release_work_wakelock(struct qbt_drvdata *drvdata)
+{
+	if (!drvdata->irq_ws)
+		return;
+	if (atomic_dec_return(&drvdata->irq_ws_refcount) <= 0) {
+		atomic_set(&drvdata->irq_ws_refcount, 0);
+		__pm_relax(drvdata->irq_ws);
+	}
 }
 
 static void qbt_fd_report_event(struct qbt_drvdata *drvdata, struct fd_event *event)
@@ -213,25 +237,31 @@ static void qbt_touch_report_event(struct input_handle *handle,
 	struct qbt_drvdata *drvdata = handle->handler->private;
 	struct finger_detect_touch *fd_touch = &drvdata->fd_touch;
 	struct touch_event *event = NULL;
-	static bool report_event = true;
+	unsigned long flags;
+	bool should_schedule = false;
+	bool report_event;
 
 	if (type != EV_SYN && type != EV_ABS) {
 		qbt_err("Invalid type\n");
 		return;
 	}
 
+	spin_lock_irqsave(&fd_touch->lock, flags);
 	if (fd_touch->current_slot < 0 || fd_touch->current_slot >= MT_MAX_FINGERS) {
+		spin_unlock_irqrestore(&fd_touch->lock, flags);
 		qbt_warn("Touch event current slot: %d received out of bound\n",
 			 fd_touch->current_slot);
 		return;
 	}
 	event = &fd_touch->current_events[fd_touch->current_slot];
+	report_event = fd_touch->report_event;
 	qbt_debug("type:%u, code:%u, value:%d, currentSlot:%d\n", type, code, value,
 						fd_touch->current_slot);
 
 	switch (code) {
 	case ABS_MT_SLOT:
 		if (value < 0 || value >= MT_MAX_FINGERS) {
+			spin_unlock_irqrestore(&fd_touch->lock, flags);
 			qbt_warn("Invalid ABS_MT_SLOT value: %d\n", value);
 			return;
 		}
@@ -259,6 +289,7 @@ static void qbt_touch_report_event(struct input_handle *handle,
 	default:
 		break;
 	}
+	fd_touch->report_event = report_event;
 
 	if (report_event) {
 		if ((!fd_touch->config.touch_fd_enable) && (!fd_touch->config.intr2_enable &&
@@ -267,10 +298,15 @@ static void qbt_touch_report_event(struct input_handle *handle,
 			memcpy(fd_touch->last_events, fd_touch->current_events,
 						MT_MAX_FINGERS * sizeof(struct touch_event));
 		} else {
-			qbt_debug("Received touch event scheduling\n");
-			qbt_acquire_wakelock(drvdata, QBT_WAKELOCK_TIMEOUT_MS);
-			schedule_work(&drvdata->fd_touch.work);
+			should_schedule = true;
 		}
+	}
+	spin_unlock_irqrestore(&fd_touch->lock, flags);
+
+	if (should_schedule) {
+		qbt_debug("Received touch event scheduling\n");
+		qbt_acquire_work_wakelock(drvdata, QBT_WAKELOCK_TIMEOUT_MS);
+		schedule_work(&drvdata->fd_touch.work);
 	}
 	qbt_debug("Exit\n");
 }
@@ -351,14 +387,20 @@ static void qbt_touch_work_func(struct work_struct *work)
 	finger_event.touch_valid = true;
 
 	for (slot = 0; slot < MT_MAX_FINGERS; slot++) {
+		unsigned long flags;
+
+		spin_lock_irqsave(&fd_touch->lock, flags);
 		memcpy(&current_event, &fd_touch->current_events[slot], sizeof(current_event));
 		fd_touch->current_events[slot].updated = false;
+		spin_unlock_irqrestore(&fd_touch->lock, flags);
 
 		if (!current_event.updated)
 			continue;
 
+		spin_lock_irqsave(&fd_touch->lock, flags);
 		memcpy(&last_event, &fd_touch->last_events[slot], sizeof(last_event));
 		memcpy(&fd_touch->last_events[slot], &current_event, sizeof(current_event));
+		spin_unlock_irqrestore(&fd_touch->lock, flags);
 
 		if (current_event.id < 0) {
 			finger_event.state = QBT_EVENT_FINGER_UP;
@@ -408,7 +450,7 @@ static void qbt_touch_work_func(struct work_struct *work)
 		if (config->touch_fd_enable)
 			qbt_fd_report_event(drvdata, &finger_event);
 	}
-	qbt_release_wakelock(drvdata);
+	qbt_release_work_wakelock(drvdata);
 	qbt_debug("Exit\n");
 }
 
@@ -692,6 +734,12 @@ static long qbt_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 		qbt_info("rad_x: %d rad_y: %d\n", drvdata->fd_touch.config.rad_x,
 			drvdata->fd_touch.config.rad_y);
 		qbt_info("INTR2 enable: %d\n", drvdata->fd_touch.config.intr2_enable);
+		if (!drvdata->fd_touch.config.intr2_enable) {
+			memset(drvdata->current_slot_state, 0,
+					sizeof(drvdata->current_slot_state));
+			if (gpio_is_valid(drvdata->intr2_gpio))
+				gpio_set_value(drvdata->intr2_gpio, 0);
+		}
 		break;
 	}
 	case QBT_INTR2_TEST:
@@ -1124,7 +1172,7 @@ static void qbt_gpio_work_func(struct work_struct *work)
 			^ drvdata->fd_gpio.active_low;
 
 	qbt_gpio_report_event(drvdata, state);
-	qbt_release_wakelock(drvdata);
+	qbt_release_work_wakelock(drvdata);
 	qbt_debug("Exit\n");
 }
 
@@ -1144,7 +1192,7 @@ static irqreturn_t qbt_gpio_isr(int irq, void *dev_id)
 
 	qbt_info("FD event received at time %lu uS\n", (unsigned long)ktime_to_us(ktime_get()));
 
-	qbt_acquire_wakelock(drvdata, QBT_WAKELOCK_TIMEOUT_MS);
+	qbt_acquire_work_wakelock(drvdata, QBT_WAKELOCK_TIMEOUT_MS);
 	schedule_work(&drvdata->fd_gpio.work);
 
 	qbt_debug("Exit\n");
@@ -1173,7 +1221,7 @@ static void qbt_irq_report_event(struct work_struct *work)
 	}
 	mutex_unlock(&drvdata->ipc_events_mutex);
 	wake_up_interruptible(&drvdata->read_wait_queue_ipc);
-	qbt_release_wakelock(drvdata);
+	qbt_release_work_wakelock(drvdata);
 	qbt_debug("Exit\n");
 }
 
@@ -1202,7 +1250,7 @@ static irqreturn_t qbt_ipc_irq_handler(int irq, void *dev_id)
 
 	qbt_info("IPC event received at time %lu uS\n", (unsigned long)ktime_to_us(ktime_get()));
 
-	qbt_acquire_wakelock(drvdata, QBT_WAKELOCK_TIMEOUT_MS);
+	qbt_acquire_work_wakelock(drvdata, QBT_WAKELOCK_TIMEOUT_MS);
 	schedule_work(&drvdata->fw_ipc.work);
 
 	qbt_debug("Exit\n");
@@ -1391,10 +1439,16 @@ static int qbt_probe(struct platform_device *pdev)
 	atomic_set(&drvdata->fd_available, 1);
 	atomic_set(&drvdata->ipc_available, 1);
 	atomic_set(&drvdata->wakelock_acquired, 0);
+	atomic_set(&drvdata->irq_ws_refcount, 0);
 
 	mutex_init(&drvdata->mutex);
 	mutex_init(&drvdata->fd_events_mutex);
 	mutex_init(&drvdata->ipc_events_mutex);
+	spin_lock_init(&drvdata->fd_touch.lock);
+	drvdata->fd_touch.report_event = true;
+	drvdata->irq_ws = wakeup_source_register(dev, "qbt_irq");
+	if (!drvdata->irq_ws)
+		qbt_warn("Failed to register qbt_irq wakeup source\n");
 
 	rc = qbt_dev_register(drvdata);
 	if (rc < 0) {
@@ -1464,43 +1518,61 @@ err_irq: // IRQs/GPIOs will be freed up automatically when the device is destroy
 err_input_device:
 	qbt_dev_unregister(drvdata);
 end:
+	if (rc < 0 && drvdata->irq_ws) {
+		wakeup_source_unregister(drvdata->irq_ws);
+		drvdata->irq_ws = NULL;
+	}
 
 	qbt_info("Exit rc %d\n", rc);
 	return rc;
+}
+
+static void qbt_cleanup(struct platform_device *pdev)
+{
+	struct qbt_drvdata *drvdata = platform_get_drvdata(pdev);
+
+	if (!drvdata)
+		return;
+
+	input_unregister_handler(&qbt_touch_handler);
+	cancel_work_sync(&drvdata->fd_touch.work);
+	cancel_work_sync(&drvdata->fd_gpio.work);
+	cancel_work_sync(&drvdata->fw_ipc.work);
+	if (drvdata->fd_irq_wake_enabled) {
+		disable_irq_wake(drvdata->fd_gpio.irq);
+		drvdata->fd_irq_wake_enabled = false;
+	}
+	if (drvdata->ipc_irq_wake_enabled) {
+		disable_irq_wake(drvdata->fw_ipc.irq);
+		drvdata->ipc_irq_wake_enabled = false;
+	}
+	qbt_dev_unregister(drvdata);
+	if (drvdata->in_dev) {
+		input_unregister_device(drvdata->in_dev);
+		drvdata->in_dev = NULL;
+	}
+	if (drvdata->irq_ws) {
+		wakeup_source_unregister(drvdata->irq_ws);
+		drvdata->irq_ws = NULL;
+	}
+	device_init_wakeup(&pdev->dev, 0);
+	mutex_destroy(&drvdata->mutex);
+	mutex_destroy(&drvdata->fd_events_mutex);
+	mutex_destroy(&drvdata->ipc_events_mutex);
 }
 
 #if (KERNEL_VERSION(6, 10, 0) <= LINUX_VERSION_CODE)
 static void qbt_remove(struct platform_device *pdev)
 {
 	qbt_info("Entry\n");
-
-	struct qbt_drvdata *drvdata = platform_get_drvdata(pdev);
-
-	mutex_destroy(&drvdata->mutex);
-	mutex_destroy(&drvdata->fd_events_mutex);
-	mutex_destroy(&drvdata->ipc_events_mutex);
-	qbt_dev_unregister(drvdata);
-
-	device_init_wakeup(&pdev->dev, 0);
-	input_unregister_handler(&qbt_touch_handler);
-
+	qbt_cleanup(pdev);
 	qbt_debug("Exit\n");
 }
 #else
 static int qbt_remove(struct platform_device *pdev)
 {
 	qbt_info("Entry\n");
-
-	struct qbt_drvdata *drvdata = platform_get_drvdata(pdev);
-
-	mutex_destroy(&drvdata->mutex);
-	mutex_destroy(&drvdata->fd_events_mutex);
-	mutex_destroy(&drvdata->ipc_events_mutex);
-	qbt_dev_unregister(drvdata);
-
-	device_init_wakeup(&pdev->dev, 0);
-	input_unregister_handler(&qbt_touch_handler);
-
+	qbt_cleanup(pdev);
 	qbt_debug("Exit\n");
 	return 0;
 }
@@ -1521,20 +1593,25 @@ static int qbt_suspend(struct platform_device *pdev, pm_message_t state)
 	if (!mutex_trylock(&drvdata->mutex)) {
 		qbt_err("%s: Driver currently busy\n", __func__);
 		return -EBUSY;
-	} else {
-		qbt_info("Driver currently available\n");
+	}
 
-		if (drvdata->is_wuhb_connected && drvdata->fd_gpio.irq_enabled) {
-			rc = enable_irq_wake(drvdata->fd_gpio.irq);
-			if (rc < 0)
-				qbt_warn("Failed to enable IRQ wake for FD GPIO: %d\n", rc);
-		}
+	qbt_info("Driver currently available\n");
 
-		if (drvdata->fw_ipc.irq_enabled) {
-			rc = enable_irq_wake(drvdata->fw_ipc.irq);
-			if (rc < 0)
-				qbt_warn("Failed to enable IRQ wake for FW IPC: %d\n", rc);
-		}
+	if (drvdata->is_wuhb_connected && drvdata->fd_gpio.irq_enabled &&
+	    !drvdata->fd_irq_wake_enabled) {
+		rc = enable_irq_wake(drvdata->fd_gpio.irq);
+		if (rc < 0)
+			qbt_warn("Failed to enable IRQ wake for FD GPIO: %d\n", rc);
+		else
+			drvdata->fd_irq_wake_enabled = true;
+	}
+
+	if (drvdata->fw_ipc.irq_enabled && !drvdata->ipc_irq_wake_enabled) {
+		rc = enable_irq_wake(drvdata->fw_ipc.irq);
+		if (rc < 0)
+			qbt_warn("Failed to enable IRQ wake for FW IPC: %d\n", rc);
+		else
+			drvdata->ipc_irq_wake_enabled = true;
 	}
 
 	mutex_unlock(&drvdata->mutex);
@@ -1548,20 +1625,25 @@ static int qbt_resume(struct platform_device *pdev)
 	qbt_info("Entry\n");
 	struct qbt_drvdata *drvdata = platform_get_drvdata(pdev);
 
-	if (drvdata->is_wuhb_connected && drvdata->fd_gpio.irq_enabled) {
+	mutex_lock(&drvdata->mutex);
+	if (drvdata->fd_irq_wake_enabled) {
 		int rc;
+
 		qbt_info("wuhb connected\n");
 		rc = disable_irq_wake(drvdata->fd_gpio.irq);
 		if (rc < 0)
 			qbt_warn("Failed to disable IRQ wake for FD GPIO: %d\n", rc);
+		drvdata->fd_irq_wake_enabled = false;
 	}
-	if (drvdata->fw_ipc.irq_enabled) {
+	if (drvdata->ipc_irq_wake_enabled) {
 		int rc;
 
 		rc = disable_irq_wake(drvdata->fw_ipc.irq);
 		if (rc < 0)
 			qbt_warn("Failed to disable IRQ wake for FW IPC: %d\n", rc);
+		drvdata->ipc_irq_wake_enabled = false;
 	}
+	mutex_unlock(&drvdata->mutex);
 
 	qbt_debug("Exit\n");
 	return 0;
