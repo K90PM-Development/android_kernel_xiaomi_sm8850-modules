@@ -191,11 +191,17 @@ int mi_disp_lhbm_fod_allow_tx_lhbm(struct dsi_display *display,
 			}
 			DISP_INFO("%s display wake up local disp_fod kthread\n", display->display_type);
 		} else {
+			unsigned long flags;
+			bool empty;
+
 			/* If the last fod fingerprint status is that the finger is pressed and
                          * the finger is not lifted when display off, save target_brightness */
+			spin_lock_irqsave(&lhbm_fod->spinlock, flags);
+			empty = list_empty(&lhbm_fod->event_list);
+			spin_unlock_irqrestore(&lhbm_fod->spinlock, flags);
 			if (atomic_read(&lhbm_fod->target_brightness) != LHBM_TARGET_BRIGHTNESS_OFF_FINGER_UP &&
 				atomic_read(&lhbm_fod->target_brightness) != LHBM_TARGET_BRIGHTNESS_OFF_AUTH_STOP &&
-				list_empty(&lhbm_fod->event_list)) {
+				empty) {
 				atomic_set(&lhbm_fod->disp_off_target_brightness, atomic_read(&lhbm_fod->target_brightness));
 			} else {
 				atomic_set(&lhbm_fod->disp_off_target_brightness, LHBM_TARGET_BRIGHTNESS_OFF_FINGER_UP);
@@ -345,11 +351,11 @@ static int mi_disp_lhbm_fod_set_disp_param(struct disp_lhbm_fod *lhbm_fod, u32 l
 		break;
 	}
 
-	atomic_set(&lhbm_fod->target_brightness, lhbm_value);
-
 	rc = mi_dsi_panel_set_lhbm_fod_locked(panel, &ctl);
-
-	mi_cfg->feature_val[DISP_FEATURE_LOCAL_HBM] = ctl.feature_val;
+	if (!rc) {
+		atomic_set(&lhbm_fod->target_brightness, lhbm_value);
+		mi_cfg->feature_val[DISP_FEATURE_LOCAL_HBM] = ctl.feature_val;
+	}
 	mutex_unlock(&panel->panel_lock);
 
 	return rc;
@@ -393,6 +399,10 @@ static int mi_disp_lhbm_fod_thread_fn(void *arg)
 		}
 
 		spin_lock_irqsave(&lhbm_fod->spinlock, flag);
+		if (list_empty(&lhbm_fod->event_list)) {
+			spin_unlock_irqrestore(&lhbm_fod->spinlock, flag);
+			continue;
+		}
 		entry = list_last_entry(&lhbm_fod->event_list, struct lhbm_setting, link);
 		DISP_INFO("lhbm_value(%d)\n", entry->lhbm_value);
 		memcpy(&lhbm_setting_event, entry, sizeof(lhbm_setting_event));
@@ -403,8 +413,6 @@ static int mi_disp_lhbm_fod_thread_fn(void *arg)
 			kfree(entry);
 		}
 		if (atomic_read(&lhbm_fod->target_brightness) != lhbm_setting_event.lhbm_value) {
-			atomic_set(&lhbm_fod->target_brightness, lhbm_setting_event.lhbm_value);
-
 			spin_unlock_irqrestore(&lhbm_fod->spinlock, flag);
 
 			if (lhbm_setting_event.lhbm_value == LHBM_TARGET_BRIGHTNESS_OFF_FINGER_UP ||
@@ -449,10 +457,10 @@ int mi_disp_set_local_hbm(int disp_id, int lhbm_value)
 		return -EINVAL;
 	}
 
-	spin_lock_irqsave(&lhbm_fod->spinlock, flags);
-
 	mi_disp_feature_event_notify_by_type(disp_id,
 			MI_DISP_EVENT_LOCAL_HBM_VALUE, sizeof(lhbm_value), lhbm_value);
+
+	spin_lock_irqsave(&lhbm_fod->spinlock, flags);
 
 	if (lhbm_value == LHBM_TARGET_BRIGHTNESS_OFF_FINGER_UP ||
 			lhbm_value == LHBM_TARGET_BRIGHTNESS_OFF_AUTH_STOP) {
@@ -469,7 +477,7 @@ int mi_disp_set_local_hbm(int disp_id, int lhbm_value)
 	lhbm_setting_event = kzalloc(sizeof(struct lhbm_setting), GFP_ATOMIC);
 	if (!lhbm_setting_event) {
 		DISP_ERROR("failed to allocate memory for lhbm_setting_event\n");
-		rc = ENOMEM;
+		rc = -ENOMEM;
 		goto exit;
 	}
 
