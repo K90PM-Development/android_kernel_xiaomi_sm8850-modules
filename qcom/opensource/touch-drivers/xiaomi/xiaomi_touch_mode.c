@@ -40,33 +40,38 @@ enum xiaomi_touch_mode_dts_index {
 	MI_DTS_GET_CUR_INDEX,
 };
 
+static DEFINE_SPINLOCK(touch_mode_lock);
 static int touch_mode[MAX_TOUCH_PANEL_COUNT][DATA_MODE_45][VALUE_TYPE_SIZE];
 static xiaomi_game_mode_board_data_t game_mode_bdata[MAX_TOUCH_PANEL_COUNT];
 static struct work_struct switch_mode_work[MAX_TOUCH_PANEL_COUNT];
 static struct workqueue_struct *cmd_update_wq = NULL;
 static struct work_struct cmd_update_work[MAX_TOUCH_PANEL_COUNT];
 static struct work_struct grid_update_work[MAX_TOUCH_PANEL_COUNT];
+static DEFINE_SPINLOCK(grid_update_lock);
 static s32 grid_updata_value[CMD_DATA_BUF_SIZE];
 static int grid_update_length = 0;
 
 void driver_update_touch_mode(s8 touch_id, int _touch_mode[DATA_MODE_45], long update_mode_mask)
 {
 	int i = 0;
+	unsigned long flags;
 	xiaomi_touch_data_t *xiaomi_touch_data = get_xiaomi_touch_data(touch_id);
 
-	if (!xiaomi_touch_data) {
-		LOG_ERROR("xiaomi_touch_data is NULL");
+	if (!xiaomi_touch_data || touch_id < 0 || touch_id >= MAX_TOUCH_PANEL_COUNT) {
+		LOG_ERROR("xiaomi_touch_data is NULL or invalid touch_id %d", touch_id);
 		return;
 	}
 
+	spin_lock_irqsave(&touch_mode_lock, flags);
 	for (i = 0; i < DATA_MODE_45; i++) {
-		if (update_mode_mask & (1 << i)) {
+		if (update_mode_mask & (1L << i)) {
 			touch_mode[touch_id][i][SET_CUR_VALUE] = _touch_mode[i];
 			if (i > DATA_MODE_8) {
 				touch_mode[touch_id][i][GET_CUR_VALUE] = _touch_mode[i];
 			}
 		}
 	}
+	spin_unlock_irqrestore(&touch_mode_lock, flags);
 	if (update_mode_mask & 0x7E) {
 		if (cmd_update_wq) {
 			queue_work(cmd_update_wq, &cmd_update_work[touch_id]);
@@ -161,34 +166,57 @@ static void xiaomi_touch_grid_update_work(struct work_struct *work)
 		return;
 	}
 
-	if (touch_mode[touch_id][DATA_MODE_0][GET_CUR_VALUE]) {
-		LOG_INFO("touch id %d is in game mode, set data from dts", touch_id);
-		corner_filter_value = game_mode_bdata[touch_id].
-				cornerfilter_area_step[touch_mode[touch_id][DATA_MODE_7][GET_CUR_VALUE]];
-		for (i = 0; i < MI_GRIP_PARAMETERS_SIZE; i++) {
-			if (touch_mode[touch_id][DATA_MODE_8][GET_CUR_VALUE]) {
-				grid_updata_value[i] = game_mode_bdata[touch_id].deadzone_filter_hor[i];
-				grid_updata_value[MI_GRIP_PARAMETERS_SIZE + i] = game_mode_bdata[touch_id].edgezone_filter_hor[i];
-				if (touch_mode[touch_id][DATA_MODE_8][GET_CUR_VALUE] == 1) {
-					grid_updata_value[MI_GRIP_PARAMETERS_SIZE * 2 + i] =
-						(i == 4 || i == 5 || i == GRIP_PARAMETER_NUM * 2 + 4) ? corner_filter_value :
-						(i == GRIP_PARAMETER_NUM * 2 + 3) ? xiaomi_touch_driver_param->hardware_param.y_resolution - corner_filter_value - 1 :
-						game_mode_bdata[touch_id].cornerzone_filter_hor1[i];
-				} else if (touch_mode[touch_id][DATA_MODE_8][GET_CUR_VALUE] == 3) {
-					grid_updata_value[MI_GRIP_PARAMETERS_SIZE * 2 + i] =
-						(i == GRIP_PARAMETER_NUM + 2 || i == GRIP_PARAMETER_NUM * 3 + 2) ? xiaomi_touch_driver_param->hardware_param.x_resolution -corner_filter_value - 1 :
-						(i == GRIP_PARAMETER_NUM + 5) ? corner_filter_value :
-						(i == GRIP_PARAMETER_NUM * 3 + 3) ? xiaomi_touch_driver_param->hardware_param.y_resolution - corner_filter_value - 1 :
-						game_mode_bdata[touch_id].cornerzone_filter_hor2[i];
+	{
+		unsigned long flags;
+		int local_len;
+		s32 *local_buf;
+
+		local_buf = kmalloc(CMD_DATA_BUF_SIZE * sizeof(s32), GFP_KERNEL);
+		if (!local_buf)
+			return;
+
+		spin_lock_irqsave(&grid_update_lock, flags);
+		local_len = grid_update_length;
+		memcpy(local_buf, grid_updata_value, sizeof(grid_updata_value));
+		spin_unlock_irqrestore(&grid_update_lock, flags);
+
+		if (local_len != GRIP_RECT_NUM * GRIP_PARAMETER_NUM ||
+				GRIP_RECT_NUM * GRIP_PARAMETER_NUM != 3 * MI_GRIP_PARAMETERS_SIZE) {
+			kfree(local_buf);
+			LOG_ERROR("grid value length %d is invalid", local_len);
+			return;
+		}
+
+		if (touch_mode[touch_id][DATA_MODE_0][GET_CUR_VALUE]) {
+			LOG_INFO("touch id %d is in game mode, set data from dts", touch_id);
+			corner_filter_value = game_mode_bdata[touch_id].
+					cornerfilter_area_step[touch_mode[touch_id][DATA_MODE_7][GET_CUR_VALUE]];
+			for (i = 0; i < MI_GRIP_PARAMETERS_SIZE; i++) {
+				if (touch_mode[touch_id][DATA_MODE_8][GET_CUR_VALUE]) {
+					local_buf[i] = game_mode_bdata[touch_id].deadzone_filter_hor[i];
+					local_buf[MI_GRIP_PARAMETERS_SIZE + i] = game_mode_bdata[touch_id].edgezone_filter_hor[i];
+					if (touch_mode[touch_id][DATA_MODE_8][GET_CUR_VALUE] == 1) {
+						local_buf[MI_GRIP_PARAMETERS_SIZE * 2 + i] =
+							(i == 4 || i == 5 || i == GRIP_PARAMETER_NUM * 2 + 4) ? corner_filter_value :
+							(i == GRIP_PARAMETER_NUM * 2 + 3) ? xiaomi_touch_driver_param->hardware_param.y_resolution - corner_filter_value - 1 :
+							game_mode_bdata[touch_id].cornerzone_filter_hor1[i];
+					} else if (touch_mode[touch_id][DATA_MODE_8][GET_CUR_VALUE] == 3) {
+						local_buf[MI_GRIP_PARAMETERS_SIZE * 2 + i] =
+							(i == GRIP_PARAMETER_NUM + 2 || i == GRIP_PARAMETER_NUM * 3 + 2) ? xiaomi_touch_driver_param->hardware_param.x_resolution -corner_filter_value - 1 :
+							(i == GRIP_PARAMETER_NUM + 5) ? corner_filter_value :
+							(i == GRIP_PARAMETER_NUM * 3 + 3) ? xiaomi_touch_driver_param->hardware_param.y_resolution - corner_filter_value - 1 :
+							game_mode_bdata[touch_id].cornerzone_filter_hor2[i];
+					}
+				} else {
+					local_buf[i] = game_mode_bdata[touch_id].deadzone_filter_ver[i];
+					local_buf[MI_GRIP_PARAMETERS_SIZE + i] = game_mode_bdata[touch_id].edgezone_filter_ver[i];
+					local_buf[MI_GRIP_PARAMETERS_SIZE * 2 + i] = game_mode_bdata[touch_id].cornerzone_filter_ver[i];
 				}
-			} else {
-				grid_updata_value[i] = game_mode_bdata[touch_id].deadzone_filter_ver[i];
-				grid_updata_value[MI_GRIP_PARAMETERS_SIZE + i] = game_mode_bdata[touch_id].edgezone_filter_ver[i];
-				grid_updata_value[MI_GRIP_PARAMETERS_SIZE * 2 + i] = game_mode_bdata[touch_id].cornerzone_filter_ver[i];
 			}
 		}
+		xiaomi_touch_driver_param->hardware_operation.set_mode_long_value(local_buf, local_len);
+		kfree(local_buf);
 	}
-	xiaomi_touch_driver_param->hardware_operation.set_mode_long_value(grid_updata_value, grid_update_length);
 	LOG_INFO("touch id %d set grid complete", touch_id);
 }
 
@@ -416,14 +444,23 @@ static void xiaomi_touch_set_mode_long_value(common_data_t *common_data)
 	}
 
 	if (mode == DATA_MODE_15) {
+		unsigned long flags;
+
+		if (len > CMD_DATA_BUF_SIZE) {
+			LOG_ERROR("error param: length %d exceeds %d", len, CMD_DATA_BUF_SIZE);
+			return;
+		}
 		if (touch_mode[common_data->touch_id][DATA_MODE_0][GET_CUR_VALUE]) {
 			LOG_ERROR("in gamemode,will set by cmd game update update");
 			return;
 		}
 
 		LOG_INFO("mode: %d, len: %d", mode, len);
-		memcpy(grid_updata_value, common_data->data_buf, CMD_DATA_BUF_SIZE * sizeof(s32));
+		spin_lock_irqsave(&grid_update_lock, flags);
+		memset(grid_updata_value, 0, sizeof(grid_updata_value));
+		memcpy(grid_updata_value, common_data->data_buf, len * sizeof(s32));
 		grid_update_length = len;
+		spin_unlock_irqrestore(&grid_update_lock, flags);
 		schedule_work(&grid_update_work[common_data->touch_id]);
 	}
 }
