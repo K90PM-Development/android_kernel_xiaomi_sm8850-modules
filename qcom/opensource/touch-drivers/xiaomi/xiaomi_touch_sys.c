@@ -193,30 +193,30 @@ static int analy_poll_data(char* poll_data_buf, char* buf)
 	int count = 0;
 	xiaomi_touch_data_t* xiaomi_touch_data = get_xiaomi_touch_data(TOUCH_ID);
 
-	if (!poll_data_buf || !buf)
+	if (!xiaomi_touch_data || !xiaomi_touch_data->poll_data || !poll_data_buf || !buf)
 		return -1;
 	memset(buf, 0x00, PAGE_SIZE);
 	memcpy((char* )xiaomi_touch_data->poll_data, poll_data_buf, sizeof(struct htc_ic_polldata));
 
-	count += snprintf(buf, PAGE_SIZE, "protocol_version:    %hu\n", xiaomi_touch_data->poll_data->protocol_version);
-	count += snprintf(buf + count, PAGE_SIZE, "frame_len:    %hu\n", xiaomi_touch_data->poll_data->frame_len);
-	count += snprintf(buf + count, PAGE_SIZE, "ic_fw_v:    %hu\n", xiaomi_touch_data->poll_data->ic_fw_v);
-	count += snprintf(buf + count, PAGE_SIZE, "ic_name:    %hu\n", xiaomi_touch_data->poll_data->ic_name);
-	count += snprintf(buf + count, PAGE_SIZE, "ic_project_name:    %hu\n", xiaomi_touch_data->poll_data->ic_project_name);
-	count += snprintf(buf + count, PAGE_SIZE, "ic_supplier_name:    %hu\n", xiaomi_touch_data->poll_data->ic_supplier_name);
-	count += snprintf(buf + count, PAGE_SIZE, "pitch_size_y:    %d\n", xiaomi_touch_data->poll_data->pitch_size_y);
-	count += snprintf(buf + count, PAGE_SIZE, "pitch_size_x:    %d\n", xiaomi_touch_data->poll_data->pitch_size_x);
-	count += snprintf(buf + count, PAGE_SIZE, "numCol:    %d\n", xiaomi_touch_data->poll_data->numCol);
-	count += snprintf(buf + count, PAGE_SIZE, "numRow:    %d\n", xiaomi_touch_data->poll_data->numRow);
-	count += snprintf(buf + count, PAGE_SIZE, "packaging_factory:    %hu\n", xiaomi_touch_data->poll_data->packaging_factory);
-	count += snprintf(buf + count, PAGE_SIZE, "wafe_factory:    %hu\n", xiaomi_touch_data->poll_data->wafe_factory);
-	count += snprintf(buf + count, PAGE_SIZE, "x_resolution:    %hu\n", xiaomi_touch_data->poll_data->x_resolution);
-	count += snprintf(buf + count, PAGE_SIZE, "y_resolution:    %hu\n", xiaomi_touch_data->poll_data->y_resolution);
-	count += snprintf(buf + count, PAGE_SIZE, "lockdown_info:    %llu\n", xiaomi_touch_data->poll_data->lockdown_info);
-	count += snprintf(buf + count, PAGE_SIZE, "frame_data_type:    %d\n", xiaomi_touch_data->poll_data->frame_data_type);
-	count += snprintf(buf + count, PAGE_SIZE, "mutual_len:    %hu\n", xiaomi_touch_data->poll_data->mutual_len);
-	count += snprintf(buf + count, PAGE_SIZE, "slef1_len:    %hu\n", xiaomi_touch_data->poll_data->slef1_len);
-	count += snprintf(buf + count, PAGE_SIZE, "slef2_len:    %hu\n", xiaomi_touch_data->poll_data->slef2_len);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "protocol_version:    %hu\n", xiaomi_touch_data->poll_data->protocol_version);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "frame_len:    %hu\n", xiaomi_touch_data->poll_data->frame_len);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "ic_fw_v:    %hu\n", xiaomi_touch_data->poll_data->ic_fw_v);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "ic_name:    %hu\n", xiaomi_touch_data->poll_data->ic_name);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "ic_project_name:    %hu\n", xiaomi_touch_data->poll_data->ic_project_name);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "ic_supplier_name:    %hu\n", xiaomi_touch_data->poll_data->ic_supplier_name);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "pitch_size_y:    %d\n", xiaomi_touch_data->poll_data->pitch_size_y);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "pitch_size_x:    %d\n", xiaomi_touch_data->poll_data->pitch_size_x);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "numCol:    %d\n", xiaomi_touch_data->poll_data->numCol);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "numRow:    %d\n", xiaomi_touch_data->poll_data->numRow);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "packaging_factory:    %hu\n", xiaomi_touch_data->poll_data->packaging_factory);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "wafe_factory:    %hu\n", xiaomi_touch_data->poll_data->wafe_factory);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "x_resolution:    %hu\n", xiaomi_touch_data->poll_data->x_resolution);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "y_resolution:    %hu\n", xiaomi_touch_data->poll_data->y_resolution);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "lockdown_info:    %llu\n", xiaomi_touch_data->poll_data->lockdown_info);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "frame_data_type:    %d\n", xiaomi_touch_data->poll_data->frame_data_type);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "mutual_len:    %hu\n", xiaomi_touch_data->poll_data->mutual_len);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "slef1_len:    %hu\n", xiaomi_touch_data->poll_data->slef1_len);
+	count += scnprintf(buf + count, PAGE_SIZE - count, "slef2_len:    %hu\n", xiaomi_touch_data->poll_data->slef2_len);
 
 	return count;
 }
@@ -407,8 +407,11 @@ CREATE_ATTR(touch_ic_buffer, {
 		LOG_INFO("get ic buffer from addr: 0x%08llX", ic_buffer_addr);
 		if (xiaomi_touch_driver_param && xiaomi_touch_driver_param->hardware_operation.get_touch_ic_buffer) {
 			tmp_buf = kzalloc_retry(PAGE_SIZE, 3);
+			if (!tmp_buf)
+				return -ENOMEM;
 			xiaomi_touch_driver_param->hardware_operation.get_touch_ic_buffer(ic_buffer_addr, tmp_buf);
-			n = snprintf(buf, PAGE_SIZE, "%s", tmp_buf);
+			tmp_buf[PAGE_SIZE - 1] = '\0';
+			n = scnprintf(buf, PAGE_SIZE, "%s", tmp_buf);
 			kzalloc_free(tmp_buf);
 		}
 		return n;
@@ -547,10 +550,17 @@ CREATE_ATTR(touch_thp_ic_cmd, {
 		char *p;
 		char *strbuf;
 
+		if (!xiaomi_touch_driver_param || count >= PAGE_SIZE)
+			return -EINVAL;
+
 		mutex_lock(&thp_ic_mutex);
 
 		memset(input, 0x00, sizeof(int) * CMD_DATA_BUF_SIZE);
-		strbuf = (unsigned char *)kzalloc(count + 1, GFP_KERNEL);
+		strbuf = kzalloc(count + 1, GFP_KERNEL);
+		if (!strbuf) {
+			mutex_unlock(&thp_ic_mutex);
+			return -ENOMEM;
+		}
 		memcpy(strbuf, buf, count);
 		strbuf[count] = '\0';
 
@@ -558,7 +568,7 @@ CREATE_ATTR(touch_thp_ic_cmd, {
 		token = strbuf;
 		while(token != NULL){
 			token = strsep(&p, ", ");
-			if (token != NULL) {
+			if (token != NULL && *token != '\0') {
 				retval = kstrtoint(token, 0, &input[i]);
 				if (retval || (i == CMD_DATA_BUF_SIZE - 1)) {
 					LOG_ERROR("input[%d] value format error, retval = %d; or value count %d overflow, please check", i, retval, i);
@@ -572,18 +582,20 @@ CREATE_ATTR(touch_thp_ic_cmd, {
 			LOG_DEBUG("input[%d] = 0x%x", i, input[i]);
 		}
 
+		if (para_cnt < 4 || para_cnt > CMD_DATA_BUF_SIZE) {
+			LOG_ERROR("input format is error!!");
+			kfree(strbuf);
+			mutex_unlock(&thp_ic_mutex);
+			return -EINVAL;
+		}
+
 		LOG_INFO("user_cmd:%d, mode:%d, addr:%d, data_len:%d", input[0], input[1], input[2], input[para_cnt - 1]);
 
 		if (input[0] != SET_THP_IC_CUR_VALUE && input[0] != GET_THP_IC_CUR_VALUE) {
 			LOG_ERROR("unsupport cmd!!");
+			kfree(strbuf);
 			mutex_unlock(&thp_ic_mutex);
-			return -1;
-		}
-
-		if (para_cnt < 4 || para_cnt > CMD_DATA_BUF_SIZE) {
-			LOG_ERROR("input format is error!!");
-			mutex_unlock(&thp_ic_mutex);
-			return -1;
+			return -EINVAL;
 		}
 
 		memset(&thp_ic_cmd_data_common_data, 0x00, sizeof(common_data_t));
@@ -619,7 +631,7 @@ CREATE_ATTR(touch_thp_ic_cmd, {
 				xiaomi_touch_driver_param->hardware_operation.htc_ic_setModeValue(&thp_ic_cmd_data_common_data);
 			}
 		} else if (thp_ic_cmd_data_common_data.cmd == GET_THP_IC_CUR_VALUE) {
-			if (xiaomi_touch_driver_param->hardware_operation.htc_ic_setModeValue) {
+			if (xiaomi_touch_driver_param->hardware_operation.htc_ic_getModeValue) {
 				xiaomi_touch_driver_param->hardware_operation.htc_ic_getModeValue(&thp_ic_cmd_data_common_data);
 			}
 		}
@@ -630,7 +642,11 @@ CREATE_ATTR(touch_thp_ic_cmd, {
 	});
 
 void update_get_ic_current_value(common_data_t *common_data) {
+	if (!common_data)
+		return;
+	mutex_lock(&thp_ic_mutex);
 	memcpy(&thp_ic_cmd_data_common_data, common_data, sizeof(common_data_t));
+	mutex_unlock(&thp_ic_mutex);
 }
 
 	CREATE_ATTR(touch_thp_ic_cmd_data, {
