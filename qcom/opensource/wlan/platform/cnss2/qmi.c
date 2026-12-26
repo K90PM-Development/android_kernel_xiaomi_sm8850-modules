@@ -14,7 +14,9 @@
 #include "main.h"
 #include "qmi.h"
 #include "genl.h"
+#if IS_ENABLED(CONFIG_CNSS_OUT_OF_TREE) && IS_ENABLED(CONFIG_MI_HARDWARE_ID)
 #include "hwid.h"
+#endif
 
 #define WLFW_SERVICE_INS_ID_V01		1
 #define WLFW_CLIENT_ID			0x4b4e454c
@@ -921,8 +923,10 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 {
 	char filename_tmp[MAX_FIRMWARE_NAME_LEN];
 	int ret = 0;
+#if IS_ENABLED(CONFIG_CNSS_OUT_OF_TREE) && IS_ENABLED(CONFIG_MI_HARDWARE_ID)
 	uint32_t hw_country_ver = get_hw_country_version();
 	uint32_t hw_platform_ver = get_hw_version_platform();
+#endif
 
 	switch (bdf_type) {
 	case CNSS_BDF_ELF:
@@ -939,6 +943,7 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 			} else {
 				const char *bdf_name = ELF_BDF_FILE_NAME;
 
+#if IS_ENABLED(CONFIG_CNSS_OUT_OF_TREE) && IS_ENABLED(CONFIG_MI_HARDWARE_ID)
 				switch (hw_platform_ver) {
 				case CNSS_HWID_PROJECT_P2:
 					if (hw_country_ver == (uint32_t)CountryGlobal)
@@ -1004,6 +1009,7 @@ static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 					bdf_name = ELF_BDF_FILE_NAME;
 					break;
 				}
+#endif
 				snprintf(filename_tmp, filename_len, "%s",
 					 bdf_name);
 			}
