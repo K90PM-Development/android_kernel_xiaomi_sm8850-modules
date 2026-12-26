@@ -23,7 +23,7 @@ static int touch_id_for_temperature = 0;
 #define NETLINK_TEST 24
 #define MAX_MSGSIZE 16
 int stringlength(char *s);
-static int pid = -1;
+static int pid = 0;
 struct sock *nl_sk;
 
 void sendnlmsg(char message)//char *message
@@ -53,7 +53,7 @@ void sendnlmsg(char message)//char *message
 	memcpy(NLMSG_DATA(nlh), &message, slen);
 	ret = netlink_unicast(nl_sk, skb_1, pid, MSG_DONTWAIT);
 
-	if (!ret) {
+	if (ret < 0) {
 		/*kfree_skb(skb_1); */
 		LOG_ERROR("send msg from kernel to usespace failed ret 0x%x\n",
 		       ret);
@@ -67,12 +67,17 @@ void nl_data_ready(struct sk_buff *__skb)
 	char str[100] = {'\0'};
 	skb = skb_get(__skb);
 
-	if (skb->len >= NLMSG_SPACE(0)) {
+	if (skb->len >= NLMSG_HDRLEN) {
 		nlh = nlmsg_hdr(skb);
-		memcpy(str, NLMSG_DATA(nlh), sizeof(str));
-		pid = nlh->nlmsg_pid;
-		kfree_skb(skb);
+		if (nlmsg_ok(nlh, skb->len)) {
+			size_t payload_len = min_t(size_t, nlmsg_len(nlh),
+						   sizeof(str) - 1);
+			memcpy(str, NLMSG_DATA(nlh), payload_len);
+			str[payload_len] = '\0';
+			pid = nlh->nlmsg_pid;
+		}
 	}
+	kfree_skb(skb);
 	LOG_INFO("netlink socket, pid =%d, msg = %d\n", pid, str[0]);
 }
 
@@ -266,6 +271,7 @@ static int get_bms_temp_common(void)
 	}
 
 	ret = power_supply_get_property(battery, POWER_SUPPLY_PROP_TEMP, &prop);
+	power_supply_put(battery);
 	if (ret) {
 		LOG_INFO("can't read battery temp");
 		return -INVAILD_TEMPERATURE;
@@ -306,7 +312,10 @@ static int xiaomi_touch_temp_thread_func(void *data)
 	while (!kthread_should_stop()) {
 		wait_event_interruptible(xiaomi_touch_data->temp_detect_wait_queue,
 				(atomic_read(&xiaomi_touch_data->temp_detect_ready[0]) ||
-					atomic_read(&xiaomi_touch_data->temp_detect_ready[1])));
+					atomic_read(&xiaomi_touch_data->temp_detect_ready[1]) ||
+					kthread_should_stop()));
+		if (kthread_should_stop())
+			break;
 			cur_temp0 = get_bms_temp_common();
 			cur_temp = (cur_temp0 + 5) / 10; // Rounding, in degrees Celsius
 			if (abs(cur_temp0) < INVAILD_TEMPERATURE &&
@@ -509,20 +518,22 @@ int register_touch_panel(struct device *dev, s8 touch_id, hardware_param_t *hard
 		atomic_set(&xiaomi_touch_data->temp_detect_ready[touch_id], 1);
 		if (xiaomi_touch_temp_thread == NULL) {
 			LOG_INFO("startup temperature detect thread");
+			touch_id_for_temperature = touch_id;
+			init_waitqueue_head(&xiaomi_touch_data->temp_detect_wait_queue);
 			xiaomi_touch_temp_thread = kthread_create(xiaomi_touch_temp_thread_func, NULL, "xiaomi_touch_temp_thread");
 			if (IS_ERR(xiaomi_touch_temp_thread)) {
 				LOG_ERROR("Failed to create xiaomi_touch_temp_thread");
+				xiaomi_touch_temp_thread = NULL;
 				goto err_out;
 			}
-			touch_id_for_temperature = touch_id;
-			init_waitqueue_head(&xiaomi_touch_data->temp_detect_wait_queue);
 			wake_up_process(xiaomi_touch_temp_thread);
 		}
 	}
 	return 0;
 err_out:
-	if(!IS_ERR(xiaomi_touch_temp_thread)) {
+	if (xiaomi_touch_temp_thread && !IS_ERR(xiaomi_touch_temp_thread)) {
 		kthread_stop(xiaomi_touch_temp_thread);
+		xiaomi_touch_temp_thread = NULL;
 	}
 	return 0;
 }
@@ -540,6 +551,10 @@ void unregister_touch_panel(s8 touch_id)
 	/* free mmap memory */
 	xiaomi_touch_data = get_xiaomi_touch_data(touch_id);
 	if (xiaomi_touch_data) {
+		if (xiaomi_touch_data->event_wq) {
+			destroy_workqueue(xiaomi_touch_data->event_wq);
+			xiaomi_touch_data->event_wq = NULL;
+		}
 		kzalloc_free(xiaomi_touch_data->frame_data_mmap_base);
 		xiaomi_touch_data->frame_data_mmap_base = NULL;
 		xiaomi_touch_data->frame_data_mmap_phy_base = 0;
@@ -554,8 +569,10 @@ void unregister_touch_panel(s8 touch_id)
 
 	/* clear driver param */
 	xiaomi_touch_driver_param = get_xiaomi_touch_driver_param(touch_id);
-	memset(&xiaomi_touch_driver_param->hardware_param, 0, sizeof(hardware_param_t));
-	memset(&xiaomi_touch_driver_param->hardware_operation, 0, sizeof(hardware_operation_t));
+	if (xiaomi_touch_driver_param) {
+		memset(&xiaomi_touch_driver_param->hardware_param, 0, sizeof(hardware_param_t));
+		memset(&xiaomi_touch_driver_param->hardware_operation, 0, sizeof(hardware_operation_t));
+	}
 
 	/*free poll data memory*/
 	if (xiaomi_touch_data) {
@@ -567,7 +584,7 @@ void unregister_touch_panel(s8 touch_id)
 	xiaomi_touch.panel_register_mask &= ~(1 << touch_id);
 	LOG_INFO("current panel_register_mask is %d", xiaomi_touch.panel_register_mask);
 	/* free temp detect thread */
-	if(xiaomi_touch_temp_thread != NULL) {
+	if (xiaomi_touch_temp_thread != NULL && xiaomi_touch_data) {
 		atomic_set(&xiaomi_touch_data->temp_detect_ready[0], 0);
 		atomic_set(&xiaomi_touch_data->temp_detect_ready[1], 0);
 		// kthread_stop(xiaomi_touch_temp_thread); /* Optimize restart time */
@@ -602,8 +619,10 @@ static void xiaomi_touch_resume_work(struct work_struct *work)
 	LOG_INFO("touch id %d enter", touch_id);
 	if (!xiaomi_touch_data || !xiaomi_touch_driver_param)
 		return;
+	xiaomi_touch_ioctl_lock();
 	if (!xiaomi_touch_data->is_suspend) {
 		LOG_ERROR("touch id %d is resume, stop resume", touch_id);
+		xiaomi_touch_ioctl_unlock();
 		return;
 	}
 	XIAOMI_TOUCH_UTC_PRINT("");
@@ -613,6 +632,7 @@ static void xiaomi_touch_resume_work(struct work_struct *work)
 			xiaomi_get_gesture_type(touch_id));
 		if (ret) {
 			LOG_ERROR("touch id %d resume failed: %d", touch_id, ret);
+			xiaomi_touch_ioctl_unlock();
 			return;
 		}
 	}
@@ -634,12 +654,13 @@ static void xiaomi_touch_resume_work(struct work_struct *work)
 	add_common_data_to_buf(touch_id, SET_CUR_VALUE, DATA_MODE_27, 1, &value);
 	add_common_data_to_buf(touch_id, SET_CUR_VALUE, DATA_MODE_72, 1, &xiaomi_touch.charging_status);
 #endif
-		/*reset charge state*/
-		if (xiaomi_touch_driver_param->hardware_operation.ic_set_charge_state) {
-			xiaomi_touch_driver_param->hardware_operation.ic_set_charge_state(xiaomi_touch.charging_status);
-		}
+	/*reset charge state*/
+	if (xiaomi_touch_driver_param->hardware_operation.ic_set_charge_state) {
+		xiaomi_touch_driver_param->hardware_operation.ic_set_charge_state(xiaomi_touch.charging_status);
+	}
 	set_thermal_temp_force(touch_id);
 	xiaomi_touch_data->is_suspend = false;
+	xiaomi_touch_ioctl_unlock();
 	/* other resume to do */
 
 }
@@ -656,8 +677,10 @@ static void xiaomi_touch_suspend_work(struct work_struct *work)
 	LOG_INFO("touch id %d enter", touch_id);
 	if (!xiaomi_touch_data || !xiaomi_touch_driver_param)
 		return;
+	xiaomi_touch_ioctl_lock();
 	if (xiaomi_touch_data->is_suspend) {
 		LOG_ERROR("touch id %d is suspend, stop suspend", touch_id);
+		xiaomi_touch_ioctl_unlock();
 		return;
 	}
 	XIAOMI_TOUCH_UTC_PRINT("");
@@ -689,6 +712,7 @@ static void xiaomi_touch_suspend_work(struct work_struct *work)
 	add_common_data_to_buf(touch_id, SET_CUR_VALUE, DATA_MODE_27, 1, &value);
 #endif
 	xiaomi_touch_data->is_suspend = true;
+	xiaomi_touch_ioctl_unlock();
 	/* other suspend to do */
 
 }
@@ -797,8 +821,7 @@ static void xiaomi_drm_panel_notifier_callback(enum panel_event_notifier_tag tag
 	case DRM_PANEL_EVENT_BLANK_LP:
 		if (is_tddi) {
 			if (notification->notif_data.early_trigger == 1) {
-				flush_workqueue(xiaomi_touch_data->event_wq);
-				LOG_INFO("TDDI_FB_BLANK %s", notification->notif_type == DRM_PANEL_EVENT_BLANK_LP ? "POWER DOWN" : "LP");
+				LOG_INFO("TDDI_FB_BLANK %s", notification->notif_type == DRM_PANEL_EVENT_BLANK_LP ? "LP" : "POWER DOWN");
 				xiaomi_touch_suspend_tddi((s8)touch_id);
 			}
 			if (notification->notif_data.early_trigger == 0) {
@@ -806,7 +829,7 @@ static void xiaomi_drm_panel_notifier_callback(enum panel_event_notifier_tag tag
 					xiaomi_touch_driver_param->hardware_operation.display_suspend_ready();
 			}
 		} else if (!is_tddi && notification->notif_data.early_trigger == 0) {
-				LOG_INFO("FB_BLANK %s", notification->notif_type == DRM_PANEL_EVENT_BLANK_LP ? "POWER DOWN" : "LP");
+				LOG_INFO("FB_BLANK %s", notification->notif_type == DRM_PANEL_EVENT_BLANK_LP ? "LP" : "POWER DOWN");
 				schedule_resume_suspend_work((s8)touch_id, false);
 		}
 		break;
@@ -898,11 +921,10 @@ void schedule_resume_suspend_work(s8 touch_id, bool resume_work)
 #if defined(CONFIG_DRM)
 	xiaomi_touch_data_t *xiaomi_touch_data = get_xiaomi_touch_data(touch_id);
 	bool queue_work_result = false;
-	if (!xiaomi_touch_data) {
-		LOG_ERROR("xiaomi_touch_data is NULL!");
+	if (!xiaomi_touch_data || !xiaomi_touch_data->event_wq) {
+		LOG_ERROR("xiaomi_touch_data or event_wq is NULL!");
 		return;
 	}
-	flush_workqueue(xiaomi_touch_data->event_wq);
 	if (resume_work) {
 		queue_work_result = queue_work(xiaomi_touch_data->event_wq, &xiaomi_touch_data->resume_work);
 	} else {
@@ -948,12 +970,16 @@ void xiaomi_unregister_panel_notifier(struct device *dev, s8 touch_id)
 	cancel_work_sync(&xiaomi_touch_data->resume_work);
 
 #if defined(TOUCH_PLATFORM_XRING)
-	if (!IS_ERR(xiaomi_touch_data->notifier_cookie))
+	if (!IS_ERR_OR_NULL(xiaomi_touch_data->notifier_cookie)) {
 		xring_panel_event_notifier_unregister(xiaomi_touch_data->notifier_cookie);
+		xiaomi_touch_data->notifier_cookie = NULL;
+	}
 #else
 #if IS_ENABLED(CONFIG_QCOM_PANEL_EVENT_NOTIFIER)
-	if (!IS_ERR(xiaomi_touch_data->notifier_cookie))
+	if (!IS_ERR_OR_NULL(xiaomi_touch_data->notifier_cookie)) {
 		panel_event_notifier_unregister(xiaomi_touch_data->notifier_cookie);
+		xiaomi_touch_data->notifier_cookie = NULL;
+	}
 #endif
 #endif
 #endif
@@ -970,6 +996,7 @@ static int xiaomi_get_charging_status(void)
 	dc_psy = power_supply_get_by_name("wireless");
 	if (dc_psy) {
 		rc = power_supply_get_property(dc_psy, POWER_SUPPLY_PROP_ONLINE, &val);
+		power_supply_put(dc_psy);
 		if (rc < 0)
 			LOG_ERROR("Couldn't get DC online status, rc=%d\n", rc);
 		else if (val.intval == 1)
@@ -979,6 +1006,7 @@ static int xiaomi_get_charging_status(void)
 	usb_psy = power_supply_get_by_name("usb");
 	if (usb_psy) {
 		rc = power_supply_get_property(usb_psy, POWER_SUPPLY_PROP_ONLINE, &val);
+		power_supply_put(usb_psy);
 		if (rc < 0)
 			LOG_ERROR("Couldn't get usb online status, rc=%d\n", rc);
 		else if (val.intval == 1)
@@ -1023,14 +1051,14 @@ static void xiaomi_register_power_supply_event(xiaomi_touch_t *xiaomi_touch)
 
 	if (xiaomi_touch == NULL)
 		return;
-	xiaomi_touch->charging_status = -1;
+	xiaomi_touch->charging_status = 0;
+	INIT_WORK(&xiaomi_touch->power_supply_work, xiaomi_power_supply_work);
 	xiaomi_touch->power_supply_notifier.notifier_call = xiaomi_power_supply_notifier_callback;
 	retval = power_supply_reg_notifier(&xiaomi_touch->power_supply_notifier);
 	if (retval < 0) {
 		LOG_ERROR("error:%d\n", retval);
 		return;
 	}
-	INIT_WORK(&xiaomi_touch->power_supply_work, xiaomi_power_supply_work);
 }
 
 static void xiaomi_unregister_power_supply_event(void)

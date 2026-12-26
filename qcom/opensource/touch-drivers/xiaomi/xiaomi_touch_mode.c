@@ -643,6 +643,16 @@ static void xiaomi_touch_set_mode_value(common_data_t *common_data)
  */
 static DEFINE_MUTEX(ioctl_operation_mutex);
 
+void xiaomi_touch_ioctl_lock(void)
+{
+	mutex_lock(&ioctl_operation_mutex);
+}
+
+void xiaomi_touch_ioctl_unlock(void)
+{
+	mutex_unlock(&ioctl_operation_mutex);
+}
+
 int xiaomi_touch_set_gesture_mode(enum common_data_mode mode, bool enabled)
 {
 	xiaomi_touch_data_t *data = get_xiaomi_touch_data(0);

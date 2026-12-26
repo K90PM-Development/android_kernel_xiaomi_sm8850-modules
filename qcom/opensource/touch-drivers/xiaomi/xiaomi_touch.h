@@ -396,6 +396,8 @@ int xiaomi_touch_operation_remove(void);
 
 int xiaomi_touch_init_touch_mode(s8 touch_id, struct device *dev);
 int xiaomi_touch_mode(private_data_t *client_private_data, u32 user_size, unsigned long arg);
+void xiaomi_touch_ioctl_lock(void);
+void xiaomi_touch_ioctl_unlock(void);
 
 int xiaomi_touch_sys_init(void);
 int xiaomi_touch_sys_remove(void);
