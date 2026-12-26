@@ -474,8 +474,9 @@ int fts_gesture_suspend(struct fts_ts_data *ts_data)
     int ret;
     u8 state = 0xFF;
     FTS_VERBOSE("Enter");
-    if (enable_irq_wake(ts_data->irq))
-        FTS_ERROR("enable_irq_wake(irq:%d) fail", ts_data->irq);
+    ret = fts_irq_wake_enable(ts_data);
+    if (ret)
+        FTS_ERROR("fts_irq_wake_enable(irq:%d) fail, ret:%d", ts_data->irq, ret);
     for (i = 0; i < 5; i++) {
         // 暂不支持其他手势
         /* fts_write_reg(0xD2, 0xFF);
@@ -494,13 +495,16 @@ int fts_gesture_suspend(struct fts_ts_data *ts_data)
     ret = fts_fod_reg_write(FTS_REG_FOD_GEST_STATE, true);
     if (ret) {
         FTS_ERROR("[GESTURE CMD ERROR]Enter into gesture(suspend) failed!\n");
+        fts_irq_wake_disable(ts_data);
         return -EIO;
     }
 #endif
-    if (i >= 5)
+    if (i >= 5) {
         FTS_ERROR("make IC enter into gesture(suspend) fail,state:%x", state);
-    else
-        FTS_INFO("Enter into gesture(suspend) successfully");
+        fts_irq_wake_disable(ts_data);
+        return -EIO;
+    }
+    FTS_INFO("Enter into gesture(suspend) successfully");
     FTS_VERBOSE("Exit");
     return 0;
 }
@@ -511,8 +515,7 @@ int fts_gesture_resume(struct fts_ts_data *ts_data)
     int ret;
     u8 state = 0xFF;
     FTS_VERBOSE("Enter");
-    if (disable_irq_wake(ts_data->irq))
-        FTS_ERROR("disable_irq_wake(irq:%d) fail", ts_data->irq);
+    fts_irq_wake_disable(ts_data);
     for (i = 0; i < 5; i++) {
         fts_write_reg(FTS_REG_GESTURE_EN, DISABLE);
         msleep(1);

@@ -393,6 +393,7 @@ struct fts_ts_data {
     struct ftxxxx_proc proc;
     struct ftxxxx_proc proc_ta;
     spinlock_t irq_lock;
+    struct mutex irq_wake_lock;
     struct mutex report_mutex;
     struct mutex bus_lock;
     struct pm_qos_request pm_qos_req_irq;
@@ -408,6 +409,7 @@ struct fts_ts_data {
     bool suspended;
     bool fw_loading;
     bool irq_disabled;
+    bool irq_wake_enabled;
     bool power_disabled;
     bool glove_mode;
     bool cover_mode;
@@ -722,6 +724,8 @@ int fts_ex_mode_recovery(struct fts_ts_data *ts_data);
 
 void fts_irq_disable(void);
 void fts_irq_enable(void);
+int fts_irq_wake_enable(struct fts_ts_data *ts_data);
+int fts_irq_wake_disable(struct fts_ts_data *ts_data);
 
 int fts_get_lockdown_information(struct fts_ts_data *ts_data);
 

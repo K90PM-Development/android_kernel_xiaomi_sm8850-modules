@@ -536,6 +536,42 @@ void fts_irq_enable(void)
     spin_unlock_irqrestore(&fts_data->irq_lock, irqflags);
 }
 
+int fts_irq_wake_enable(struct fts_ts_data *ts_data)
+{
+    int ret = 0;
+
+    mutex_lock(&ts_data->irq_wake_lock);
+    if (!ts_data->irq_wake_enabled) {
+        ret = enable_irq_wake(ts_data->irq);
+        if (ret)
+            FTS_ERROR("enable_irq_wake(irq:%d) fail, ret:%d",
+                      ts_data->irq, ret);
+        else
+            ts_data->irq_wake_enabled = true;
+    }
+    mutex_unlock(&ts_data->irq_wake_lock);
+
+    return ret;
+}
+
+int fts_irq_wake_disable(struct fts_ts_data *ts_data)
+{
+    int ret = 0;
+
+    mutex_lock(&ts_data->irq_wake_lock);
+    if (ts_data->irq_wake_enabled) {
+        ret = disable_irq_wake(ts_data->irq);
+        if (ret)
+            FTS_ERROR("disable_irq_wake(irq:%d) fail, ret:%d",
+                      ts_data->irq, ret);
+        else
+            ts_data->irq_wake_enabled = false;
+    }
+    mutex_unlock(&ts_data->irq_wake_lock);
+
+    return ret;
+}
+
 void fts_hid2std(void)
 {
     int ret = 0;
@@ -566,6 +602,7 @@ static void fts_recover_gesture_from_sleep(struct fts_ts_data *data)
     FTS_INFO("Enter");
     fts_reset_proc(50);
     fts_tp_state_recovery(data);
+    fts_irq_wake_enable(data);
     fts_irq_enable();
 }
 
@@ -2533,17 +2570,26 @@ static void fts_ic_switch_mode(u8 gesture_type)
             if (!ts_data->poweroff_on_sleep) {
                 fts_fod_status_recovery(ts_data);
                 fts_gesture_recovery(ts_data);
+                fts_irq_wake_enable(ts_data);
             } else {
                 fts_recover_gesture_from_sleep(ts_data);
                 ts_data->poweroff_on_sleep = false;
             }
         } else {
+            int ret;
             //THP方案 CF 寄存器
             //[bit0]=1: FW FOD 跑在手势模式，[bit0]=0: FW FOD 跑在亮屏模式
             //[bit1]=1: FOD 使能，[bit1]=0: FOD 关闭
-            FTS_INFO("clear CF reg");
+            FTS_INFO("clear gesture regs and enter sleep mode");
             fts_fod_reg_write((u8)(FTS_REG_GESTURE_FOD_ON | FTS_REG_FOD_GEST_STATE), false);
             fts_write_reg(SET_DOUBLE_AND_SINGLE_CLICK_EN_TYPE, 0);
+            fts_write_reg(FTS_REG_GESTURE_EN, DISABLE);
+            fts_irq_wake_disable(ts_data);
+            fts_irq_disable();
+            ts_data->poweroff_on_sleep = true;
+            ret = fts_write_reg(FTS_REG_POWER_MODE, FTS_REG_POWER_MODE_SLEEP);
+            if (ret < 0)
+                FTS_ERROR("failed send sleep cmd, ret=%d", ret);
             fts_release_all_finger();
         }
     }
@@ -4772,6 +4818,7 @@ static int fts_ts_probe_entry(struct fts_ts_data *ts_data)
     }
 
     spin_lock_init(&ts_data->irq_lock);
+    mutex_init(&ts_data->irq_wake_lock);
     mutex_init(&ts_data->cmd_update_mutex);
     mutex_init(&ts_data->report_mutex);
     mutex_init(&ts_data->bus_lock);
@@ -5002,6 +5049,7 @@ static int fts_ts_remove_entry(struct fts_ts_data *ts_data)
 
     fts_gesture_exit(ts_data);
 
+    fts_irq_wake_disable(ts_data);
     free_irq(ts_data->irq, ts_data);
 
     fts_bus_exit(ts_data);
@@ -5054,11 +5102,18 @@ static void fts_gesture_before_suspend(struct fts_ts_data *ts_data)
         FTS_ERROR("fts_fod_reg_write failed");
 
     FTS_INFO("gesture_support: %d, poweroff_on_sleep: %d ", ts_data->gesture_support, ts_data->poweroff_on_sleep);
-    if (ts_data->gesture_support && !ts_data->poweroff_on_sleep)
-        fts_gesture_suspend(ts_data);
-    else {
+    if (ts_data->gesture_support && !ts_data->poweroff_on_sleep) {
+        ret = fts_gesture_suspend(ts_data);
+        if (ret < 0) {
+            FTS_ERROR("fts_gesture_suspend failed(%d), fallback to sleep", ret);
+            goto enter_sleep;
+        }
+        fts_irq_enable();
+    } else {
+enter_sleep:
         FTS_INFO("make TP enter into sleep mode");
         ts_data->poweroff_on_sleep = true;
+        fts_irq_wake_disable(ts_data);
         fts_irq_disable();
         ret = fts_write_reg(FTS_REG_POWER_MODE, FTS_REG_POWER_MODE_SLEEP);
         if (ret < 0)
@@ -5093,14 +5148,16 @@ static int fts_ts_suspend(struct device *dev)
     ts_data->poweroff_on_sleep = true;
 #endif
 
+    fts_irq_disable();
+    synchronize_irq(ts_data->irq);
+    fts_release_all_finger();
+    ts_data->suspended = true;
     fts_gesture_before_suspend(ts_data);
 #ifdef CONFIG_FACTORY_BUILD
     FTS_INFO("[%s] factory disable power", __func__);
     fts_power_source_ctrl(ts_data, DISABLE);
 #endif
 
-    fts_release_all_finger();
-    ts_data->suspended = true;
     FTS_INFO("Exit");
     return 0;
 }
@@ -5115,7 +5172,8 @@ static int fts_ts_resume(struct device *dev)
         FTS_DEBUG("Already in awake state");
         return 0;
     }
-    ts_data->suspended = false;
+    fts_irq_disable();
+    synchronize_irq(ts_data->irq);
 #ifndef CONFIG_FACTORY_BUILD
 #ifdef FTS_TOUCHSCREEN_FOD
     FTS_INFO("finger_in_fod:%d fod_finger_skip:%d\n", ts_data->finger_in_fod, ts_data->fod_finger_skip);
@@ -5138,7 +5196,6 @@ static int fts_ts_resume(struct device *dev)
 #endif
     }
     fts_ex_mode_recovery(ts_data);
-    fts_esdcheck_resume(ts_data);
 #ifdef FTS_XIAOMI_TOUCHFEATURE
     if (ts_data->palm_sensor_switch) {
         fts_palm_on(ts_data, true);
@@ -5148,12 +5205,16 @@ static int fts_ts_resume(struct device *dev)
     /* enable charger mode */
     if (ts_data->charger_status)
         fts_charger_on(ts_data, true);
-    if (!ts_data->poweroff_on_sleep && (ts_data->gesture_support || ts_data->finger_in_fod))
+    if (!ts_data->poweroff_on_sleep && (ts_data->gesture_support || ts_data->finger_in_fod)) {
         fts_gesture_resume(ts_data);
-    else
+    } else {
+        fts_irq_wake_disable(ts_data);
         fts_write_reg(FTS_REG_GESTURE_EN, DISABLE);
-    fts_irq_enable();
+    }
     ts_data->poweroff_on_sleep = false;
+    ts_data->suspended = false;
+    fts_esdcheck_resume(ts_data);
+    fts_irq_enable();
     FTS_INFO("Exit");
     return 0;
 }
