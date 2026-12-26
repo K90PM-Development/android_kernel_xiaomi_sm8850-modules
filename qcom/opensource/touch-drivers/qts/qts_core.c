@@ -1836,8 +1836,9 @@ static void qts_ts_register_for_panel_events(struct qts_data *qts_data)
 	cookie = panel_event_notifier_register(PANEL_EVENT_NOTIFICATION_PRIMARY,
 		PANEL_EVENT_NOTIFIER_CLIENT_PRIMARY_TOUCH, qts_data->panel,
 		&qts_panel_notifier_callback, qts_data);
-	if (!cookie) {
-		pr_err("Failed to register for panel events\n");
+	if (IS_ERR_OR_NULL(cookie)) {
+		pr_err("Failed to register for panel events: %ld\n",
+		       cookie ? PTR_ERR(cookie) : -ENODEV);
 		return;
 	}
 
@@ -1977,6 +1978,7 @@ void qts_client_unregister(void)
 		}
 	}
 	kfree(qts_data_entries);
+	qts_data_entries = NULL;
 }
 EXPORT_SYMBOL_GPL(qts_client_unregister);
 
