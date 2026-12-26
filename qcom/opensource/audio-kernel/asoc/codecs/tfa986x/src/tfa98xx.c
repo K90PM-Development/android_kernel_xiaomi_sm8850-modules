@@ -30,6 +30,7 @@
 #include "config.h"
 #include "tfa98xx.h"
 #include "tfa.h"
+#include "tfa_dsp_fw.h"
 
  /* required for enum tfa9912_irq */
 #include "tfa98xx_tfafieldnames.h"

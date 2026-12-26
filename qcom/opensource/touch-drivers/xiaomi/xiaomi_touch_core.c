@@ -316,39 +316,39 @@ static int xiaomi_touch_temp_thread_func(void *data)
 					kthread_should_stop()));
 		if (kthread_should_stop())
 			break;
-			cur_temp0 = get_bms_temp_common();
-			cur_temp = (cur_temp0 + 5) / 10; // Rounding, in degrees Celsius
-			if (abs(cur_temp0) < INVAILD_TEMPERATURE &&
-				abs(cur_temp - last_temp) >= TEMPERATURE_CHAGNE_VALUE) {
-				if (atomic_read(&xiaomi_touch_data->temp_detect_ready[0]) &&
-					xiaomi_touch_driver_param->hardware_operation.set_thermal_temp) {
-						xiaomi_touch_driver_param->hardware_operation.set_thermal_temp(cur_temp);
-				}
-				if (atomic_read(&xiaomi_touch_data->temp_detect_ready[1])) {
-					xiaomi_touch_driver_param_1 = get_xiaomi_touch_driver_param(1);
-					if (xiaomi_touch_driver_param_1) {
-						if (xiaomi_touch_driver_param_1->hardware_operation.set_thermal_temp) {
-							xiaomi_touch_driver_param_1->hardware_operation.set_thermal_temp(cur_temp);
-						}
-					} else {
-						LOG_INFO("xiaomi_touch_driver_param_1 not exist");
-					}
-				}
-				last_temp = cur_temp;
+		cur_temp0 = get_bms_temp_common();
+		cur_temp = (cur_temp0 + 5) / 10; // Rounding, in degrees Celsius
+		if (abs(cur_temp0) < INVAILD_TEMPERATURE &&
+			abs(cur_temp - last_temp) >= TEMPERATURE_CHAGNE_VALUE) {
+			if (atomic_read(&xiaomi_touch_data->temp_detect_ready[0]) &&
+				xiaomi_touch_driver_param->hardware_operation.set_thermal_temp) {
+				xiaomi_touch_driver_param->hardware_operation.set_thermal_temp(cur_temp);
 			}
+			if (atomic_read(&xiaomi_touch_data->temp_detect_ready[1])) {
+				xiaomi_touch_driver_param_1 = get_xiaomi_touch_driver_param(1);
+				if (xiaomi_touch_driver_param_1) {
+					if (xiaomi_touch_driver_param_1->hardware_operation.set_thermal_temp) {
+						xiaomi_touch_driver_param_1->hardware_operation.set_thermal_temp(cur_temp);
+					}
+				} else {
+					LOG_INFO("xiaomi_touch_driver_param_1 not exist");
+				}
+			}
+			last_temp = cur_temp;
+		}
 
-			/*
-			 * The update rules for battery temperature are as follows:
-			 * a. updates every 5s when charging; updates every 30s when not charging
-			 * b. if the system enters sleep mode when screen-off, the temperature will not be updated until the system is awakened.
-			 */
-			if (xiaomi_touch.charging_status)
-				temp_n = 5;
-			else
-				temp_n = 10; // 30;
+		/*
+		 * The update rules for battery temperature are as follows:
+		 * a. updates every 5s when charging; updates every 30s when not charging
+		 * b. if the system enters sleep mode when screen-off, the temperature will not be updated until the system is awakened.
+		 */
+		if (xiaomi_touch.charging_status)
+			temp_n = 5;
+		else
+			temp_n = 10; // 30;
 
-			LOG_DEBUG("cur_temp0:%d, last_temp:%d, sleep %dms", cur_temp0, last_temp, temp_n * 1000);
-			msleep(temp_n * 1000);
+		LOG_DEBUG("cur_temp0:%d, last_temp:%d, sleep %dms", cur_temp0, last_temp, temp_n * 1000);
+		msleep(temp_n * 1000);
 	}
 	LOG_INFO("exit");
 
