@@ -453,6 +453,13 @@ void fts_tp_state_recovery(struct fts_ts_data *ts_data)
 int fts_reset_proc(int hdelayms)
 {
     FTS_INFO("tp reset in");
+#ifdef FTS_TOUCHSCREEN_FOD
+    fts_data->finger_in_fod = false;
+    fts_data->fod_finger_skip = false;
+    fts_data->old_point_id = 0xff;
+    fts_data->point_id_changed = false;
+    fts_data->overlap_area = 0;
+#endif
     fts_write_reg(SET_ID_G_HOST_RST_FLAG, 0x01);
     msleep(20);
     gpio_direction_output(fts_data->pdata->reset_gpio, 0);
@@ -1165,8 +1172,14 @@ static int fts_read_and_report_foddata(struct fts_ts_data *data)
      */
     switch (buf[1]) {
     case 0x24:
+        if (!(data->gesture_status & GESTURE_DOUBLETAP_EVENT)) {
+            FTS_INFO("double click is not enabled, ignore 0x24");
+            return 1;
+        }
+        if (data->suspended)
+            pm_wakeup_event(data->dev, 1000);
         if (xiaomi_touch_report_gesture(GESTURE_DOUBLETAP_EVENT))
-            break;
+            return 1;
         FTS_INFO("DoubleClick Gesture detected, Wakeup panel\n");
         input_report_key(data->input_dev, KEY_WAKEUP, 1);
         input_sync(data->input_dev);
@@ -1177,20 +1190,26 @@ static int fts_read_and_report_foddata(struct fts_ts_data *data)
         snprintf(ch, sizeof(ch), "%d", data->dbclick_count);
         update_hw_monitor_info(HWMON_CONPONENT_NAME, HWMON_KEY_DBCLICK_COUNT, ch);
 #endif
-        break;
+        return 1;
     case 0x25:
+        if (!(data->gesture_status & GESTURE_SINGLETAP_EVENT)) {
+            FTS_INFO("single tap is not enabled, ignore 0x25");
+            return 1;
+        }
         if (driver_get_touch_mode(TOUCH_ID, DATA_MODE_17) != 0) {
             FTS_INFO("nonui_status is one/two, don't report key goto\n");
-            return 0;
+            return 1;
         }
+        if (data->suspended)
+            pm_wakeup_event(data->dev, 1000);
         FTS_INFO("FOD status report KEY_GOTO\n");
         if (xiaomi_touch_report_gesture(GESTURE_SINGLETAP_EVENT))
-            break;
+            return 1;
         input_report_key(data->input_dev, KEY_GOTO, 1);
         input_sync(data->input_dev);
         input_report_key(data->input_dev, KEY_GOTO, 0);
         input_sync(data->input_dev);
-        break;
+        return 1;
     case 0x26:
         x = (buf[4] << 8) | buf[5];
         y = (buf[6] << 8) | buf[7];
@@ -1202,6 +1221,16 @@ static int fts_read_and_report_foddata(struct fts_ts_data *data)
                   buf[0], buf[1], buf[2], buf[3], buf[8], x, y, data->pdata->super_resolution_factors);
         if (buf[8] == 0) {
             mutex_lock(&data->report_mutex);
+            if (data->suspended && driver_get_touch_mode(TOUCH_ID, DATA_MODE_10) == 0) {
+                FTS_INFO("Panel off, don't report touch down event\n");
+                mutex_unlock(&data->report_mutex);
+                return 1;
+            }
+            if (driver_get_touch_mode(TOUCH_ID, DATA_MODE_17) == 2) {
+                FTS_INFO("nonui_status is two, don't report 152\n");
+                mutex_unlock(&data->report_mutex);
+                return 1;
+            }
             if (!data->fod_finger_skip)
                 data->overlap_area = 100;
             if (data->old_point_id != buf[0]) {
@@ -1211,17 +1240,9 @@ static int fts_read_and_report_foddata(struct fts_ts_data *data)
                     data->point_id_changed = true;
             }
             data->finger_in_fod = true;
-            if (data->suspended && driver_get_touch_mode(TOUCH_ID, DATA_MODE_10) == 0) {
-                FTS_INFO("Panel off, don't report touch down event\n");
-                mutex_unlock(&data->report_mutex);
-                return 0;
-            }
-            if (driver_get_touch_mode(TOUCH_ID, DATA_MODE_17) == 2) {
-                FTS_INFO("nonui_status is two, don't report 152\n");
-                mutex_unlock(&data->report_mutex);
-                return 0;
-            }
             if (!data->fod_finger_skip && data->finger_in_fod) {
+                if (data->suspended)
+                    pm_wakeup_event(data->dev, 1000);
                 input_mt_slot(data->input_dev, buf[0]);
                 input_mt_report_slot_state(data->input_dev, MT_TOOL_FINGER, 1);
                 input_report_key(data->input_dev, BTN_INFO, 1);
@@ -1268,7 +1289,7 @@ static int fts_read_and_report_foddata(struct fts_ts_data *data)
             input_sync(data->input_dev);
             mutex_unlock(&data->report_mutex);
         }
-        break;
+        return 1;
     default:
         data->overlap_area = 0;
         if (data->suspended) {
@@ -1285,12 +1306,19 @@ static int fts_read_and_report_foddata(struct fts_ts_data *data)
 static int fts_read_touchdata(struct fts_ts_data *ts_data, u8 *buf)
 {
     int ret = 0;
+
+    if (ts_data->suspended && ts_data->gesture_bmode == GESTURE_BM_REG)
+        return fts_read_and_report_foddata(ts_data);
+
     ts_data->touch_addr = 0x01;
     ret = fts_read(&ts_data->touch_addr, 1, buf, ts_data->touch_size);
     if (ret < 0)
         FTS_ERROR("touch data(%x) abnormal,ret:%d", buf[1], ret);
     if (ts_data->suspended) {
-        ret = fts_read_and_report_foddata(ts_data);
+        int fod_ret = fts_read_and_report_foddata(ts_data);
+
+        if (fod_ret != 0)
+            ret = fod_ret;
     }
     if (!ts_data->enable_touch_raw) {
 #ifdef FTS_XIAOMI_TOUCHFEATURE
@@ -1329,6 +1357,17 @@ static int fts_read_parse_touchdata(struct fts_ts_data *ts_data, u8 *touch_buf)
     if (ret < 0) {
         FTS_ERROR("read touch data fails");
         return TOUCH_ERROR;
+    }
+    if (ret > 0)
+        return TOUCH_IGNORE;
+    if (ts_data->suspended && ts_data->gesture_bmode == GESTURE_BM_REG) {
+        if (ts_data->gesture_support || ts_data->finger_in_fod) {
+            ret = fts_read_reg(FTS_REG_GESTURE_EN, &gesture_en);
+            if (ret >= 0 && gesture_en != DISABLE)
+                return TOUCH_GESTURE;
+            FTS_WARNING("gesture not enable in fw, don't process gesture");
+        }
+        return TOUCH_IGNORE;
     }
 
 #ifdef CRC_CHECK
@@ -1740,8 +1779,10 @@ static int fts_irq_read_report(struct fts_ts_data *ts_data)
         break;
 
     case TOUCH_IGNORE:
-    case TOUCH_ERROR:
         break;
+
+    case TOUCH_ERROR:
+        return -EIO;
 
     default:
         FTS_INFO("unknown touch event(%d)", touch_etype);
@@ -1751,11 +1792,61 @@ static int fts_irq_read_report(struct fts_ts_data *ts_data)
     return 0;
 }
 
+#define FTS_IRQ_RECOVERY_DELAY_MS  50
+#define FTS_IRQ_RECOVERY_MAX_RETRY 5
+
+static void fts_irq_recovery_work(struct work_struct *work)
+{
+    struct fts_ts_data *ts_data = container_of(work,
+                                  struct fts_ts_data, irq_recovery_work.work);
+    int ret;
+
+#if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
+    if (ts_data->pm_suspend)
+        return;
+#endif
+    if (ts_data->irq_disabled)
+        return;
+    if (!gpio_is_valid(ts_data->pdata->irq_gpio) ||
+        gpio_get_value(ts_data->pdata->irq_gpio) != 0) {
+        ts_data->irq_recovery_retries = 0;
+        return;
+    }
+
+    ret = fts_irq_read_report(ts_data);
+    if (ret >= 0 && gpio_get_value(ts_data->pdata->irq_gpio) != 0) {
+        ts_data->irq_recovery_retries = 0;
+        return;
+    }
+
+    if (++ts_data->irq_recovery_retries <= FTS_IRQ_RECOVERY_MAX_RETRY) {
+        FTS_WARNING("INT still low after irq recovery (ret:%d), retry %d/%d",
+                    ret, ts_data->irq_recovery_retries,
+                    FTS_IRQ_RECOVERY_MAX_RETRY);
+        schedule_delayed_work(&ts_data->irq_recovery_work,
+                              msecs_to_jiffies(FTS_IRQ_RECOVERY_DELAY_MS));
+        return;
+    }
+
+    ts_data->irq_recovery_retries = 0;
+    FTS_ERROR("INT stuck low after %d retries, resetting IC",
+              FTS_IRQ_RECOVERY_MAX_RETRY);
+    if (ts_data->suspended) {
+        if (ts_data->gesture_support && !ts_data->poweroff_on_sleep)
+            fts_recover_gesture_from_sleep(ts_data);
+    } else {
+        fts_reset_proc(40);
+        fts_tp_state_recovery(ts_data);
+    }
+}
+
 static irqreturn_t fts_irq_handler(int irq, void *data)
 {
     struct fts_ts_data *ts_data = fts_data;
     static struct task_struct *touch_task = NULL;
     struct sched_param par = { .sched_priority = MAX_RT_PRIO - 1};
+    int ret;
+    bool bus_suspended = false;
 
     if (touch_task == NULL) {
         touch_task = current;
@@ -1767,7 +1858,9 @@ static irqreturn_t fts_irq_handler(int irq, void *data)
         if (!wait_for_completion_timeout(
                 &ts_data->pm_completion,
                 msecs_to_jiffies(FTS_TIMEOUT_COMERR_PM))) {
-            FTS_ERROR("Bus don't resume from pm(deep),timeout,skip irq");
+            FTS_ERROR("Bus don't resume from pm(deep),timeout,schedule recovery");
+            schedule_delayed_work(&ts_data->irq_recovery_work,
+                                  msecs_to_jiffies(FTS_IRQ_RECOVERY_DELAY_MS));
             return IRQ_HANDLED;
         }
     }
@@ -1777,7 +1870,21 @@ static irqreturn_t fts_irq_handler(int irq, void *data)
 
     ts_data->intr_jiffies = jiffies;
     fts_prc_queue_work(ts_data);
-    fts_irq_read_report(ts_data);
+    ret = fts_irq_read_report(ts_data);
+#if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
+    bus_suspended = ts_data->pm_suspend;
+#endif
+    if (ret < 0 && !ts_data->irq_disabled &&
+        (bus_suspended ||
+         (gpio_is_valid(ts_data->pdata->irq_gpio) &&
+          gpio_get_value(ts_data->pdata->irq_gpio) == 0))) {
+        schedule_delayed_work(&ts_data->irq_recovery_work,
+                              msecs_to_jiffies(FTS_IRQ_RECOVERY_DELAY_MS));
+    } else if (ret >= 0 &&
+               (!gpio_is_valid(ts_data->pdata->irq_gpio) ||
+                gpio_get_value(ts_data->pdata->irq_gpio) != 0)) {
+        ts_data->irq_recovery_retries = 0;
+    }
     if (ts_data->touch_analysis_support && ts_data->ta_flag) {
         ts_data->ta_flag = 0;
         if (ts_data->ta_buf && ts_data->ta_size)
@@ -4947,12 +5054,6 @@ static int fts_ts_probe_entry(struct fts_ts_data *ts_data)
         FTS_ERROR("init esd check fail");
     }
 
-    ret = fts_irq_registration(ts_data);
-    if (ret) {
-        FTS_ERROR("request irq failed");
-        goto err_irq_req;
-    }
-
     ret = fts_fwupg_init(ts_data);
     if (ret) {
         FTS_ERROR("init fw upgrade fail");
@@ -4982,18 +5083,49 @@ static int fts_ts_probe_entry(struct fts_ts_data *ts_data)
     init_completion(&ts_data->pm_completion);
     ts_data->pm_suspend = false;
 #endif
+    INIT_DELAYED_WORK(&ts_data->irq_recovery_work, fts_irq_recovery_work);
+    device_init_wakeup(ts_data->dev, true);
     ts_data->charger_status = -1;
 
     /* fts_init_xiaomi_touchfeature_v3 in fw_upgrade_work */
     fts_init_xiaomi_touchfeature_v3(ts_data);
     // fts_enable_touch_raw(1);
 
+    ret = fts_irq_registration(ts_data);
+    if (ret) {
+        FTS_ERROR("request irq failed");
+        goto err_irq_reg;
+    }
+
     FTS_VERBOSE("Exit");
     return 0;
 
+err_irq_reg:
+    xiaomi_unregister_panel_notifier(ts_data->dev, TOUCH_ID);
+    unregister_touch_panel(TOUCH_ID);
+    device_init_wakeup(ts_data->dev, false);
+    cancel_delayed_work_sync(&ts_data->irq_recovery_work);
+    if (ts_data->fts_tp_class) {
+        device_destroy(ts_data->fts_tp_class, 0x38);
 err_class_create:
-    class_destroy(ts_data->fts_tp_class);
-    ts_data->fts_tp_class = NULL;
+        class_destroy(ts_data->fts_tp_class);
+        ts_data->fts_tp_class = NULL;
+    }
+    fts_fwupg_exit(ts_data);
+    fts_esdcheck_exit(ts_data);
+#if FTS_TEST_EN
+    fts_test_exit(ts_data);
+#endif
+    fts_gesture_exit(ts_data);
+    fts_ex_mode_exit(ts_data);
+    fts_point_report_check_exit(ts_data);
+    fts_remove_sysfs(ts_data);
+#ifdef TPDEBUG_IN_D
+    debugfs_remove(ts_data->tpdbg_dentry);
+#else
+    fts_proc_remove();
+#endif
+    fts_release_apk_debug_channel(ts_data);
 
 err_irq_req:
 #if FTS_POWER_SOURCE_CUST_EN
@@ -5049,8 +5181,11 @@ static int fts_ts_remove_entry(struct fts_ts_data *ts_data)
 
     fts_gesture_exit(ts_data);
 
-    fts_irq_wake_disable(ts_data);
+    fts_irq_disable();
     free_irq(ts_data->irq, ts_data);
+    cancel_delayed_work_sync(&ts_data->irq_recovery_work);
+    fts_irq_wake_disable(ts_data);
+    device_init_wakeup(ts_data->dev, false);
 
     fts_bus_exit(ts_data);
 
@@ -5113,6 +5248,9 @@ static void fts_gesture_before_suspend(struct fts_ts_data *ts_data)
 enter_sleep:
         FTS_INFO("make TP enter into sleep mode");
         ts_data->poweroff_on_sleep = true;
+#ifdef FTS_TOUCHSCREEN_FOD
+        ts_data->finger_in_fod = false;
+#endif
         fts_irq_wake_disable(ts_data);
         fts_irq_disable();
         ret = fts_write_reg(FTS_REG_POWER_MODE, FTS_REG_POWER_MODE_SLEEP);
@@ -5150,6 +5288,7 @@ static int fts_ts_suspend(struct device *dev)
 
     fts_irq_disable();
     synchronize_irq(ts_data->irq);
+    cancel_delayed_work_sync(&ts_data->irq_recovery_work);
     fts_release_all_finger();
     ts_data->suspended = true;
     fts_gesture_before_suspend(ts_data);
@@ -5174,6 +5313,7 @@ static int fts_ts_resume(struct device *dev)
     }
     fts_irq_disable();
     synchronize_irq(ts_data->irq);
+    cancel_delayed_work_sync(&ts_data->irq_recovery_work);
 #ifndef CONFIG_FACTORY_BUILD
 #ifdef FTS_TOUCHSCREEN_FOD
     FTS_INFO("finger_in_fod:%d fod_finger_skip:%d\n", ts_data->finger_in_fod, ts_data->fod_finger_skip);
@@ -5238,6 +5378,10 @@ static int fts_pm_resume(struct device *dev)
     FTS_INFO("system resumes from pm_suspend");
     ts_data->pm_suspend = false;
     complete(&ts_data->pm_completion);
+    if (ts_data->suspended && !ts_data->irq_disabled &&
+        gpio_is_valid(ts_data->pdata->irq_gpio) &&
+        gpio_get_value(ts_data->pdata->irq_gpio) == 0)
+        schedule_delayed_work(&ts_data->irq_recovery_work, 0);
     return 0;
 }
 

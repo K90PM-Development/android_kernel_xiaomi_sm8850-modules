@@ -63,6 +63,7 @@
 #include <linux/sched.h>
 #include <linux/kthread.h>
 #include <linux/pm_qos.h>
+#include <linux/pm_wakeup.h>
 #include <linux/dma-mapping.h>
 #include <linux/rtc.h>
 #include <linux/time.h>
@@ -485,6 +486,8 @@ struct fts_ts_data {
     int fingerprint_authstate;
     void *notifier_cookie;
     struct delayed_work panel_notifier_register_work;
+    struct delayed_work irq_recovery_work;
+    int irq_recovery_retries;
     bool enable_touch_raw;
     bool fod_pressed;
 #ifdef TOUCH_THP_SUPPORT

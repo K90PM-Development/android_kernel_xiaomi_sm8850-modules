@@ -367,6 +367,8 @@ int fts_gesture_readdata(struct fts_ts_data *ts_data, u8 *touch_buf)
                                          + buf[3 + index]);
     }
     /* report gesture to OS */
+    if (ts_data->suspended)
+        pm_wakeup_event(ts_data->dev, 1000);
     fts_gesture_report(input_dev, gesture->gesture_id);
     return 0;
 }
