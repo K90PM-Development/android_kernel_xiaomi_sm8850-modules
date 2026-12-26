@@ -348,8 +348,9 @@ static int fts_test_get_ini_via_request_firmware(struct ini_data *ini, char *fwn
             ret = -ENOMEM;
         } else {
             memcpy(ini->data, fw->data, fw->size);
-            ini->data[fw->size + 1] = '\n';
-            ini->length = fw->size + 2;
+            ini->data[fw->size] = '\n';
+            ini->data[fw->size + 1] = '\0';
+            ini->length = fw->size + 1;
         }
     } else {
         FTS_TEST_INFO("firmware request(%s) fail,ret=%d", fwname, ret);
@@ -410,19 +411,24 @@ static void print_ini_data(struct ini_data *ini)
     }
 }
 
-static int ini_get_line(char *filedata, char *line_data, int *line_len)
+static int ini_get_line(char *filedata, int max_len, char *line_data, int *line_len)
 {
     int i = 0;
     int line_length = 0;
     int type;
+    int limit = min(max_len, MAX_INI_LINE_LEN);
 
     /* get a line data */
-    for (i = 0; i < MAX_INI_LINE_LEN; i++) {
+    for (i = 0; i < limit; i++) {
         if (('\n' == filedata[i]) || ('\r' == filedata[i])) {
             line_data[line_length++] = '\0';
-            if (('\n' == filedata[i + 1]) || ('\r' == filedata[i + 1])) {
+            if ((i + 1 < max_len) &&
+                (('\n' == filedata[i + 1]) || ('\r' == filedata[i + 1]))) {
                 line_length++;
             }
+            break;
+        } else if ('\0' == filedata[i]) {
+            line_data[line_length++] = '\0';
             break;
         } else {
             line_data[line_length++] = filedata[i];
@@ -432,6 +438,10 @@ static int ini_get_line(char *filedata, char *line_data, int *line_len)
     if (i >= MAX_INI_LINE_LEN) {
         FTS_TEST_ERROR("line length(%d)>max(%d)", line_length, MAX_INI_LINE_LEN);
         return -ENODATA;
+    }
+
+    if (i == limit && line_length < MAX_INI_LINE_LEN) {
+        line_data[line_length] = '\0';
     }
 
     /* remove space */
@@ -467,7 +477,7 @@ static int ini_parse_keyword(struct ini_data *ini, char *line_buffer)
         return -ENODATA;
     }
 
-    if ((ini->section_num > 0) && (ini->section_num < MAX_INI_SECTION_NUM)) {
+    if ((ini->section_num > 0) && (ini->section_num <= MAX_INI_SECTION_NUM)) {
         section = &ini->section[ini->section_num - 1];
     }
 
@@ -477,8 +487,8 @@ static int ini_parse_keyword(struct ini_data *ini, char *line_buffer)
     }
 
     offset = ini->keyword_num_total;
-    if (offset > MAX_KEYWORD_NUM) {
-        FTS_TEST_ERROR("keyword num(%d)>max(%d),please check MAX_KEYWORD_NUM",
+    if (offset >= MAX_KEYWORD_NUM) {
+        FTS_TEST_ERROR("keyword num(%d)>=max(%d),please check MAX_KEYWORD_NUM",
                        ini->keyword_num_total, MAX_KEYWORD_NUM);
         return -ENODATA;
     }
@@ -536,7 +546,7 @@ static int ini_init_inidata(struct ini_data *ini)
     }
 
     while (pos < ini->length) {
-        ret = ini_get_line(ini->data + pos, line_buffer, &line_len);
+        ret = ini_get_line(ini->data + pos, ini->length - pos, line_buffer, &line_len);
         if (ret < 0) {
             FTS_TEST_ERROR("ini_get_line fail");
             return ret;
@@ -593,8 +603,9 @@ static int ini_get_key(char *section_name, char *key_name, char *value)
             key_len = strlen(key_name);
             if (key_len == strlen(keyword->name)) {
                 if (fts_strncmp(keyword->name, key_name, key_len) == 0) {
-                    key_len = strlen(keyword->value);
+                    key_len = strnlen(keyword->value, MAX_KEYWORD_VALUE_LEN - 1);
                     memcpy(value, keyword->value, key_len);
+                    value[key_len] = '\0';
                     if (log_level >= 3) {
                         FTS_TEST_DBG("section:%s,%s=%s",
                                      section_name, key_name, value);
@@ -768,6 +779,10 @@ static void get_detail_threshold(char *key_name, bool is_prex, int *thr, int nod
             } else {
                 if (' ' == str[j])
                     continue;
+                if (index >= MAX_KEYWORD_VALUE_ONE_LEN - 1) {
+                    FTS_TEST_ERROR("key:%s %d value too long", key_name, i);
+                    break;
+                }
                 str_tmp[index] = str[j];
                 index++;
             }
@@ -1301,7 +1316,7 @@ static u32 ini_get_ic_code(char *ic_name)
     /* type_size = sizeof(ic_types) / sizeof(ic_types[0]); */
     type_size = ARRAY_SIZE(ic_types);
     for (i = 0; i < type_size; i++) {
-        ic_types_len = strlen(ic_name);
+        ic_types_len = strlen(ic_types[i].ic_name);
         if (ini_icname_len == ic_types_len) {
             if (strncmp(ic_name, ic_types[i].ic_name, ic_types_len) == 0)
                 return ic_types[i].ic_type;

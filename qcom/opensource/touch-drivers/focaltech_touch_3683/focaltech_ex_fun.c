@@ -889,32 +889,39 @@ static ssize_t fts_wr_reg_show(
         }
     } else {
         if (RWREG_OP_READ == rw_op.type) {
-            count = snprintf(buf, PAGE_SIZE, "Read Reg: [%02X]-[%02X]\n", rw_op.reg, rw_op.reg + rw_op.len);
-            count += snprintf(buf + count, PAGE_SIZE, "Result: ");
+            count = scnprintf(buf, PAGE_SIZE, "Read Reg: [%02X]-[%02X]\n", rw_op.reg, rw_op.reg + rw_op.len);
+            if (count < PAGE_SIZE)
+                count += scnprintf(buf + count, PAGE_SIZE - count, "Result: ");
             if (rw_op.res) {
-                count += snprintf(buf + count, PAGE_SIZE, "failed, ret: %d\n", rw_op.res);
+                if (count < PAGE_SIZE)
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "failed, ret: %d\n", rw_op.res);
             } else {
                 if (rw_op.opbuf) {
-                    for (i = 0; i < rw_op.len; i++) {
-                        count += snprintf(buf + count, PAGE_SIZE, "%02X ", rw_op.opbuf[i]);
+                    for (i = 0; i < rw_op.len && count < PAGE_SIZE; i++) {
+                        count += scnprintf(buf + count, PAGE_SIZE - count, "%02X ", rw_op.opbuf[i]);
                     }
-                    count += snprintf(buf + count, PAGE_SIZE, "\n");
+                    if (count < PAGE_SIZE)
+                        count += scnprintf(buf + count, PAGE_SIZE - count, "\n");
                 }
             }
         } else {
             ;
-            count = snprintf(buf, PAGE_SIZE, "Write Reg: [%02X]-[%02X]\n", rw_op.reg, rw_op.reg + rw_op.len - 1);
-            count += snprintf(buf + count, PAGE_SIZE, "Write Data: ");
+            count = scnprintf(buf, PAGE_SIZE, "Write Reg: [%02X]-[%02X]\n", rw_op.reg, rw_op.reg + rw_op.len - 1);
+            if (count < PAGE_SIZE)
+                count += scnprintf(buf + count, PAGE_SIZE - count, "Write Data: ");
             if (rw_op.opbuf) {
-                for (i = 1; i < rw_op.len; i++) {
-                    count += snprintf(buf + count, PAGE_SIZE, "%02X ", rw_op.opbuf[i]);
+                for (i = 1; i < rw_op.len && count < PAGE_SIZE; i++) {
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "%02X ", rw_op.opbuf[i]);
                 }
-                count += snprintf(buf + count, PAGE_SIZE, "\n");
+                if (count < PAGE_SIZE)
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "\n");
             }
             if (rw_op.res) {
-                count += snprintf(buf + count, PAGE_SIZE, "Result: failed, ret: %d\n", rw_op.res);
+                if (count < PAGE_SIZE)
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "Result: failed, ret: %d\n", rw_op.res);
             } else {
-                count += snprintf(buf + count, PAGE_SIZE, "Result: success\n");
+                if (count < PAGE_SIZE)
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "Result: success\n");
             }
         }
         /*if (rw_op.opbuf) {
@@ -1019,6 +1026,9 @@ static ssize_t fts_wr_reg_store(
     struct input_dev *input_dev = ts_data->input_dev;
     ssize_t cmd_length = 0;
 
+    if (count == 0)
+        return -EINVAL;
+
     mutex_lock(&input_dev->mutex);
     cmd_length = count - 1;
 
@@ -1040,8 +1050,9 @@ static ssize_t fts_wr_reg_store(
         FTS_ERROR("Invalid cmd buffer");
         mutex_unlock(&input_dev->mutex);
         return -EINVAL;
+    } else {
+        rw_op.len = fts_parse_buf(buf, cmd_length);
     }
-    rw_op.len = fts_parse_buf(buf, cmd_length);
 
     if (rw_op.len < 0) {
         FTS_ERROR("cmd buffer error!");
@@ -1162,30 +1173,36 @@ static ssize_t fts_driver_info_show(
     struct input_dev *input_dev = ts_data->input_dev;
 
     mutex_lock(&input_dev->mutex);
-    count += snprintf(buf + count, PAGE_SIZE, "Driver Ver:%s\n",
-                      FTS_DRIVER_VERSION);
+    count += scnprintf(buf + count, PAGE_SIZE - count, "Driver Ver:%s\n",
+                       FTS_DRIVER_VERSION);
 
-    count += snprintf(buf + count, PAGE_SIZE, "Resolution:(%d,%d)~(%d,%d)\n",
-                      pdata->x_min, pdata->y_min, pdata->x_max, pdata->y_max);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "Resolution:(%d,%d)~(%d,%d)\n",
+                           pdata->x_min, pdata->y_min, pdata->x_max, pdata->y_max);
 
-    count += snprintf(buf + count, PAGE_SIZE, "Max Touchs:%d\n",
-                      pdata->max_touch_number);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "Max Touchs:%d\n",
+                           pdata->max_touch_number);
 
-    count += snprintf(buf + count, PAGE_SIZE,
-                      "reset gpio:%d,int gpio:%d,irq:%d\n",
-                      pdata->reset_gpio, pdata->irq_gpio, ts_data->irq);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count,
+                           "reset gpio:%d,int gpio:%d,irq:%d\n",
+                           pdata->reset_gpio, pdata->irq_gpio, ts_data->irq);
 
-    count += snprintf(buf + count, PAGE_SIZE, "IC ID:0x%02x%02x\n",
-                      ts_data->ic_info.ids.chip_idh,
-                      ts_data->ic_info.ids.chip_idl);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "IC ID:0x%02x%02x\n",
+                           ts_data->ic_info.ids.chip_idh,
+                           ts_data->ic_info.ids.chip_idl);
 
-    if (ts_data->bus_type == BUS_TYPE_I2C) {
-        count += snprintf(buf + count, PAGE_SIZE, "BUS:%s,addr:0x%x\n",
-                          "I2C", ts_data->client->addr);
-    } else {
-        count += snprintf(buf + count, PAGE_SIZE,
-                          "BUS:%s,mode:%d,max_freq:%d\n", "SPI",
-                          ts_data->spi->mode, ts_data->spi->max_speed_hz);
+    if (count < PAGE_SIZE) {
+        if (ts_data->bus_type == BUS_TYPE_I2C) {
+            count += scnprintf(buf + count, PAGE_SIZE - count, "BUS:%s,addr:0x%x\n",
+                               "I2C", ts_data->client->addr);
+        } else {
+            count += scnprintf(buf + count, PAGE_SIZE - count,
+                               "BUS:%s,mode:%d,max_freq:%d\n", "SPI",
+                               ts_data->spi->mode, ts_data->spi->max_speed_hz);
+        }
     }
     mutex_unlock(&input_dev->mutex);
 
@@ -1211,34 +1228,43 @@ static ssize_t fts_dump_reg_show(
     mutex_lock(&input_dev->mutex);
 
     fts_read_reg(FTS_REG_POWER_MODE, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "Power Mode:0x%02x\n", val);
+    count += scnprintf(buf + count, PAGE_SIZE - count, "Power Mode:0x%02x\n", val);
 
     fts_read_reg(FTS_REG_FW_VER, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "FW Ver:0x%02x\n", val);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "FW Ver:0x%02x\n", val);
 
     fts_read_reg(FTS_REG_LIC_VER, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "LCD Initcode Ver:0x%02x\n", val);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "LCD Initcode Ver:0x%02x\n", val);
 
     fts_read_reg(FTS_REG_IDE_PARA_VER_ID, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "Param Ver:0x%02x\n", val);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "Param Ver:0x%02x\n", val);
 
     fts_read_reg(FTS_REG_IDE_PARA_STATUS, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "Param status:0x%02x\n", val);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "Param status:0x%02x\n", val);
 
     fts_read_reg(FTS_REG_VENDOR_ID, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "Vendor ID:0x%02x\n", val);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "Vendor ID:0x%02x\n", val);
 
     fts_read_reg(FTS_REG_GESTURE_EN, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "Gesture Mode:0x%02x\n", val);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "Gesture Mode:0x%02x\n", val);
 
     fts_read_reg(FTS_REG_CHARGER_MODE_EN, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "charge stat:0x%02x\n", val);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "charge stat:0x%02x\n", val);
 
     fts_read_reg(FTS_REG_INT_CNT, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "INT count:0x%02x\n", val);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "INT count:0x%02x\n", val);
 
     fts_read_reg(FTS_REG_FLOW_WORK_CNT, &val);
-    count += snprintf(buf + count, PAGE_SIZE, "ESD count:0x%02x\n", val);
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "ESD count:0x%02x\n", val);
 
     mutex_unlock(&input_dev->mutex);
     return count;
@@ -1304,8 +1330,10 @@ static ssize_t fts_log_level_store(
     struct input_dev *input_dev = ts_data->input_dev;
     FTS_VERBOSE("Enter");
     mutex_lock(&input_dev->mutex);
-    if (kstrtoint(buf, 10, &value))
+    if (kstrtoint(buf, 10, &value)) {
+        mutex_unlock(&input_dev->mutex);
         return -EINVAL;
+    }
     FTS_DEBUG("log level:%d->%d", ts_data->log_level, value);
     ts_data->log_level = value;
     mutex_unlock(&input_dev->mutex);
@@ -1338,8 +1366,10 @@ static ssize_t fts_pen_store(
     struct input_dev *input_dev = ts_data->input_dev;
     FTS_VERBOSE("Enter");
     mutex_lock(&input_dev->mutex);
-    if (kstrtoint(buf, 10, &value))
+    if (kstrtoint(buf, 10, &value)) {
+        mutex_unlock(&input_dev->mutex);
         return -EINVAL;
+    }
     FTS_DEBUG("pen event:%d->%d", ts_data->pen_etype, value);
     ts_data->pen_etype = value;
     mutex_unlock(&input_dev->mutex);
@@ -1371,11 +1401,14 @@ static ssize_t fts_touch_size_store(
     struct input_dev *input_dev = ts_data->input_dev;
     FTS_VERBOSE("Enter");
     mutex_lock(&input_dev->mutex);
-    if (kstrtoint(buf, 10, &value))
+    if (kstrtoint(buf, 10, &value)) {
+        mutex_unlock(&input_dev->mutex);
         return -EINVAL;
+    }
     if ((value > 2) && (value < FTS_MAX_TOUCH_BUF)) {
         FTS_DEBUG("touch size:%d->%d", ts_data->touch_size, value);
         ts_data->touch_size = value;
+        mutex_unlock(&input_dev->mutex);
         return count;
     }
     FTS_DEBUG("touch size:%d invalid", value);
@@ -1409,8 +1442,10 @@ static ssize_t fts_ta_mode_store(
     struct input_dev *input_dev = ts_data->input_dev;
     FTS_VERBOSE("Enter");
     mutex_lock(&input_dev->mutex);
-    if (kstrtoint(buf, 10, &value))
+    if (kstrtoint(buf, 10, &value)) {
+        mutex_unlock(&input_dev->mutex);
         return -EINVAL;
+    }
     ts_data->touch_analysis_support = !!value;
     FTS_DEBUG("set touch analysis:%d", ts_data->touch_analysis_support);
     mutex_unlock(&input_dev->mutex);
@@ -1462,32 +1497,39 @@ static ssize_t fts_htc_cmd_show(
         count = snprintf(buf, PAGE_SIZE, "Invalid cmd line\n");
     } else {
         if (RWREG_OP_READ == htc_cmd_op.type) {
-            count = snprintf(buf, PAGE_SIZE, "Read Reg: [%02X]-[%02X]\n", htc_cmd_op.reg, htc_cmd_op.reg + htc_cmd_op.len);
-            count += snprintf(buf + count, PAGE_SIZE, "Result: ");
+            count = scnprintf(buf, PAGE_SIZE, "Read Reg: [%02X]-[%02X]\n", htc_cmd_op.reg, htc_cmd_op.reg + htc_cmd_op.len);
+            if (count < PAGE_SIZE)
+                count += scnprintf(buf + count, PAGE_SIZE - count, "Result: ");
             if (htc_cmd_op.res) {
-                count += snprintf(buf + count, PAGE_SIZE, "failed, ret: %d\n", htc_cmd_op.res);
+                if (count < PAGE_SIZE)
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "failed, ret: %d\n", htc_cmd_op.res);
             } else {
                 if (htc_cmd_op.opbuf) {
-                    for (i = 0; i < htc_cmd_op.len; i++) {
-                        count += snprintf(buf + count, PAGE_SIZE, "%02X ", htc_cmd_op.opbuf[i]);
+                    for (i = 0; i < htc_cmd_op.len && count < PAGE_SIZE; i++) {
+                        count += scnprintf(buf + count, PAGE_SIZE - count, "%02X ", htc_cmd_op.opbuf[i]);
                     }
-                    count += snprintf(buf + count, PAGE_SIZE, "\n");
+                    if (count < PAGE_SIZE)
+                        count += scnprintf(buf + count, PAGE_SIZE - count, "\n");
                 }
             }
         } else {
             ;
-            count = snprintf(buf, PAGE_SIZE, "Write Reg: [%02X]-[%02X]\n", htc_cmd_op.reg, htc_cmd_op.reg + htc_cmd_op.len - 1);
-            count += snprintf(buf + count, PAGE_SIZE, "Write Data: ");
+            count = scnprintf(buf, PAGE_SIZE, "Write Reg: [%02X]-[%02X]\n", htc_cmd_op.reg, htc_cmd_op.reg + htc_cmd_op.len - 1);
+            if (count < PAGE_SIZE)
+                count += scnprintf(buf + count, PAGE_SIZE - count, "Write Data: ");
             if (htc_cmd_op.opbuf) {
-                for (i = 1; i < htc_cmd_op.len; i++) {
-                    count += snprintf(buf + count, PAGE_SIZE, "%02X ", htc_cmd_op.opbuf[i]);
+                for (i = 1; i < htc_cmd_op.len && count < PAGE_SIZE; i++) {
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "%02X ", htc_cmd_op.opbuf[i]);
                 }
-                count += snprintf(buf + count, PAGE_SIZE, "\n");
+                if (count < PAGE_SIZE)
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "\n");
             }
             if (htc_cmd_op.res) {
-                count += snprintf(buf + count, PAGE_SIZE, "Result: failed, ret: %d\n", htc_cmd_op.res);
+                if (count < PAGE_SIZE)
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "Result: failed, ret: %d\n", htc_cmd_op.res);
             } else {
-                count += snprintf(buf + count, PAGE_SIZE, "Result: success\n");
+                if (count < PAGE_SIZE)
+                    count += scnprintf(buf + count, PAGE_SIZE - count, "Result: success\n");
             }
         }
 
@@ -1557,6 +1599,7 @@ static ssize_t fts_htc_cmd_store(
         tmpbuf = (char *)kzalloc(htc_cmd_op.len, GFP_KERNEL);
         if (!tmpbuf) {
             FTS_ERROR("allocate memory failed!\n");
+            mutex_unlock(&input_dev->mutex);
             return -ENOMEM;
         }
 
@@ -1628,6 +1671,10 @@ static ssize_t fts_lockdown_show(
 
     mutex_lock(&input_dev->mutex);
     tmpbuf = (char *)kzalloc(FTS_LOCKDOWN_LEN, GFP_KERNEL);
+    if (!tmpbuf) {
+        mutex_unlock(&input_dev->mutex);
+        return -ENOMEM;
+    }
     reg = FTS_REG_LOCKDOWN;
 
     fts_read(&reg, 1, tmpbuf, FTS_LOCKDOWN_LEN );
@@ -1656,15 +1703,19 @@ static ssize_t fts_lockdown_show(
             j = j + 1;
         } else {
             FTS_ERROR("buffer len error,buf_len[%d] = %d!!!", i, buf_len[i]);
+            kfree(tmpbuf);
+            mutex_unlock(&input_dev->mutex);
             return TOUCH_ERROR;
         }
     }
 #endif
-    count += snprintf(buf + count, PAGE_SIZE, "lockdown buffer:\n");
-    for (i = 0; i < FTS_LOCKDOWN_LEN; i++) {
-        count += snprintf(buf + count, PAGE_SIZE, "%02x ", tmpbuf[i]);
+    count += scnprintf(buf + count, PAGE_SIZE - count, "lockdown buffer:\n");
+    for (i = 0; i < FTS_LOCKDOWN_LEN && count < PAGE_SIZE; i++) {
+        count += scnprintf(buf + count, PAGE_SIZE - count, "%02x ", tmpbuf[i]);
     }
-    count += snprintf(buf + count, PAGE_SIZE, "\n");
+    if (count < PAGE_SIZE)
+        count += scnprintf(buf + count, PAGE_SIZE - count, "\n");
+    kfree(tmpbuf);
     mutex_unlock(&input_dev->mutex);
     return count;
 }

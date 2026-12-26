@@ -613,6 +613,7 @@ static int ft5672_rawdata_test(struct fts_test *tdata, bool *test_result)
     temp_rawdata = fts_malloc(tdata->node.node_num * sizeof(int));
     if (!temp_rawdata) {
         FTS_TEST_SAVE_ERR("memory temp_rawdata malloc fails");
+        ret = -ENOMEM;
         goto test_end;
     }
 
@@ -782,12 +783,14 @@ static int ft5672_uniformity_test(struct fts_test *tdata, bool *test_result)
         ret = enter_factory_mode();
         if (ret < 0) {
             FTS_TEST_SAVE_ERR("failed to enter factory mode,ret=%d\n", ret);
-            if (test_count < FTS_TEST_MAX) {
+            if (test_count < FTS_TEST_MAX - 1) {
                 fts_reset_proc(200);
                 continue;
-            } else
+            } else {
                 goto test_err;
+            }
         }
+        break;
     }
 
     memset(tdata->buffer, 0, tdata->buffer_length);
@@ -2210,6 +2213,7 @@ static void free_item_data(struct fts_test *tdata)
     fts_free(tdata->item5_data);
     fts_free(tdata->item6_data);
     fts_free(tdata->item7_data);
+    fts_free(tdata->item8_data);
     // fts_free(tdata->item9_data);
     fts_free(tdata->item10_data);
 }
@@ -3334,6 +3338,21 @@ static int param_init_ft5672(void)
     return 0;
 }
 
+static __printf(3, 4) u32 csv_append(char *buf, u32 cnt, const char *fmt, ...)
+{
+    va_list args;
+    int n;
+
+    if (cnt >= CSV_BUFFER_LEN)
+        return cnt;
+
+    va_start(args, fmt);
+    n = vscnprintf(buf + cnt, CSV_BUFFER_LEN - cnt, fmt, args);
+    va_end(args);
+
+    return cnt + n;
+}
+
 static void save_data_ft5672(char *buf, int *data_length)
 {
     struct fts_test *tdata = fts_ftest;
@@ -3368,46 +3387,46 @@ static void save_data_ft5672(char *buf, int *data_length)
     u8 sc_rx = (tdata->sc_node.tx_num > tdata->sc_node.rx_num) ? tdata->sc_node.tx_num : tdata->sc_node.rx_num;
 
     /* line 1 */
-    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "ECC, 85, 170, IC Name, %s, IC Code, %x\n", tdata->ini.ic_name, 0);
+    cnt = csv_append(buf, cnt, "ECC, 85, 170, IC Name, %s, IC Code, %x\n", tdata->ini.ic_name, 0);
 
     /*line 2*/
-    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "TestItem Num, %d, ", tdata->csv_item_cnt);
+    cnt = csv_append(buf, cnt, "TestItem Num, %d, ", tdata->csv_item_cnt);
     if (true == test_item->rawdata_test) {
-        cnt +=
-            snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Rawdata Test", CODE_M_RAWDATA_TEST, tx, rx, line_num, 2);
+        cnt =
+            csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Rawdata Test", CODE_M_RAWDATA_TEST, tx, rx, line_num, 2);
         line_num += tx;
     }
 
     if (true == test_item->rawdata_uniformity_test) {
         if (thr->basic.uniformity_check_tx) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Rawdata Uniformity Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Rawdata Uniformity Test",
                             CODE_M_RAWDATA_UNIFORMITY_TEST, tx, rx, line_num, 1);
             line_num += tx;
         }
         if (thr->basic.uniformity_check_rx) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Rawdata Uniformity Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Rawdata Uniformity Test",
                             CODE_M_RAWDATA_UNIFORMITY_TEST, tx, rx, line_num, 2);
             line_num += tx;
         }
     }
 
     if (true == test_item->panel_differ_test) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Panel Differ Test", CODE_M_PANELDIFFER_TEST, tx, rx,
+        cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Panel Differ Test", CODE_M_PANELDIFFER_TEST, tx, rx,
                         line_num, 1);
         line_num += tx;
     }
 
     if (true == test_item->noise_test) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Noise Test", CODE_M_NOISE_TEST, tx, rx, line_num, 1);
+        cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Noise Test", CODE_M_NOISE_TEST, tx, rx, line_num, 1);
         line_num += tx;
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Null Noise", 41, 1, 1, line_num, 1);
+        cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Null Noise", 41, 1, 1, line_num, 1);
         line_num += 1;
     }
 
     if (true == test_item->auxiliary_freq_noise_test) {
         if (tdata->csv_item_af_noise & 0x01) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq0 Noise Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq0 Noise Test",
                             CODE_M_AF_NOISE_TEST, tx, rx,
                             line_num, 1);
             line_num += tx;
@@ -3415,7 +3434,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
 
         if (tdata->csv_item_af_noise & 0x02) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq1 Noise Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq1 Noise Test",
                             CODE_M_AF_NOISE_TEST, tx, rx,
                             line_num, 1);
             line_num += tx;
@@ -3423,7 +3442,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
 
         if (tdata->csv_item_af_noise & 0x02) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq2 Noise Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq2 Noise Test",
                             CODE_M_AF_NOISE_TEST, tx, rx,
                             line_num, 1);
             line_num += tx;
@@ -3431,7 +3450,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
 
         if (tdata->csv_item_af_noise & 0x04) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq3 Noise Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq3 Noise Test",
                             CODE_M_AF_NOISE_TEST, tx, rx,
                             line_num, 1);
             line_num += tx;
@@ -3439,7 +3458,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
 
         if (tdata->csv_item_af_noise & 0x10) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq4 Noise Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq4 Noise Test",
                             CODE_M_AF_NOISE_TEST, tx, rx,
                             line_num, 1);
             line_num += tx;
@@ -3447,7 +3466,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
 
         if (tdata->csv_item_af_noise & 0x20) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq5 Noise Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "Auxiliary Freq5 Noise Test",
                             CODE_M_AF_NOISE_TEST, tx, rx,
                             line_num, 1);
             line_num += tx;
@@ -3457,19 +3476,19 @@ static void save_data_ft5672(char *buf, int *data_length)
 
     if (true == test_item->scap_rawdata_test) {
         if (tdata->csv_item_sraw & 0x01) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP Rawdata Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP Rawdata Test",
                             CODE_M_SCAP_RAWDATA_TEST, 2, sc_rx, line_num, 1);
             line_num += 2;
         }
 
         if (tdata->csv_item_sraw & 0x02) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP Rawdata Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP Rawdata Test",
                             CODE_M_SCAP_RAWDATA_TEST, 2, sc_rx, line_num, 2);
             line_num += 2;
         }
 
         if (tdata->csv_item_sraw & 0x04) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP Rawdata Test",
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP Rawdata Test",
                             CODE_M_SCAP_RAWDATA_TEST, 2, sc_rx, line_num, 3);
             line_num += 2;
         }
@@ -3477,28 +3496,28 @@ static void save_data_ft5672(char *buf, int *data_length)
 
     if (true == test_item->scap_cb_test) {
         if (tdata->csv_item_scb & 0x01) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
                             sc_rx, line_num, 1);
             line_num += 2;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
                             1, line_num, 2);
             line_num += 2;
         }
 
         if (tdata->csv_item_scb & 0x02) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
                             sc_rx, line_num, 3);
             line_num += 2;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
                             1, line_num, 4);
             line_num += 2;
         }
 
         if (tdata->csv_item_scb & 0x04) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
                             sc_rx, line_num, 5);
             line_num += 2;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
+            cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "SCAP CB Test", CODE_M_SCAP_CB_TEST, 2,
                             1, line_num, 6);
             line_num += 2;
         }
@@ -3508,21 +3527,21 @@ static void save_data_ft5672(char *buf, int *data_length)
 
         if (thr->basic.rawshift_pic) {
             if (tdata->csv_item_srawpic & 0x01) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift PIC Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift PIC Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 1);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawpic & 0x02) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift PIC Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift PIC Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 2);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawpic & 0x04) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift PIC Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift PIC Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 3);
                 line_num += tx;
@@ -3531,63 +3550,63 @@ static void save_data_ft5672(char *buf, int *data_length)
 
         if (thr->basic.rawshift_fre) {
             if (tdata->csv_item_srawfre & 0x01) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 1);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawfre & 0x02) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 2);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawfre & 0x04) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 3);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawfre & 0x08) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 4);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawfre & 0x10) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 5);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawfre & 0x20) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 6);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawfre & 0x40) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 7);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawfre & 0x80) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 8);
                 line_num += tx;
             }
 
             if (tdata->csv_item_srawfre & 0x0100) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
+                cnt = csv_append(buf, cnt, "%s, %d, %d, %d, %d, %d, ", "RawShift Fre Test", CODE_M_SRAWSHIFT_TEST,
                                 tx, rx,
                                 line_num, 9);
                 line_num += tx;
@@ -3595,14 +3614,14 @@ static void save_data_ft5672(char *buf, int *data_length)
         }
     }
 
-    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n\n\n\n\n\n\n\n\n");
+    cnt = csv_append(buf, cnt, "\n\n\n\n\n\n\n\n\n");
 
     /* data */
     if (true == test_item->rawdata_test && tdata->item1_data) {
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->item1_data[i]);
+            cnt = csv_append(buf, cnt, "%d,", tdata->item1_data[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
     }
 
@@ -3611,9 +3630,9 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (thr->basic.uniformity_check_tx) {
             tmp_data = tdata->item2_data + tmp_cnt;
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
             tmp_cnt += tdata->node.node_num;
         }
@@ -3621,9 +3640,9 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (thr->basic.uniformity_check_rx) {
             tmp_data = tdata->item2_data + tmp_cnt;
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
             tmp_cnt += tdata->node.node_num;
         }
@@ -3631,20 +3650,20 @@ static void save_data_ft5672(char *buf, int *data_length)
 
     if (true == test_item->panel_differ_test && tdata->item5_data) {
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->item5_data[i]);
+            cnt = csv_append(buf, cnt, "%d,", tdata->item5_data[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
     }
 
     if (true == test_item->noise_test && tdata->item6_data) {
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->item6_data[i]);
+            cnt = csv_append(buf, cnt, "%d,", tdata->item6_data[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,\n", tdata->null_noise_max);
+        cnt = csv_append(buf, cnt, "%d,\n", tdata->null_noise_max);
     }
 
     if (true == test_item->auxiliary_freq_noise_test && tdata->item7_data) {
@@ -3652,9 +3671,9 @@ static void save_data_ft5672(char *buf, int *data_length)
             if (tdata->csv_item_af_noise & (1 << j)) {
                 offset = tdata->node.node_num * j;
                 for (i = 0; i < tdata->node.node_num; i++) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->item7_data[i + offset]);
+                    cnt = csv_append(buf, cnt, "%d,", tdata->item7_data[i + offset]);
                     if (((i + 1) % tdata->node.rx_num) == 0)
-                        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                        cnt = csv_append(buf, cnt, "\n");
                 }
             }
         }
@@ -3665,33 +3684,33 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (tdata->csv_item_sraw & 0x01) {
             tmp_data = tdata->item4_data + tmp_cnt;
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
         }
 
         if (tdata->csv_item_sraw & 0x02) {
             tmp_data = tdata->item4_data + tmp_cnt;
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
         }
 
         if (tdata->csv_item_sraw & 0x04) {
             tmp_data = tdata->item4_data + tmp_cnt;
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
         }
     }
@@ -3701,16 +3720,16 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (tdata->csv_item_scb & 0x01) {
             tmp_data = tdata->item3_data + tmp_cnt;
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
 
             tmp_data = tdata->item3_data + tmp_cnt;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,\n", tmp_data[0]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,\n", tmp_data[tdata->sc_node.rx_num]);
+            cnt = csv_append(buf, cnt, "%d,\n", tmp_data[0]);
+            cnt = csv_append(buf, cnt, "%d,\n", tmp_data[tdata->sc_node.rx_num]);
 
             tmp_cnt += tdata->sc_node.node_num;
         }
@@ -3718,33 +3737,33 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (tdata->csv_item_scb & 0x02) {
             tmp_data = tdata->item3_data + tmp_cnt;
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
 
             tmp_data = tdata->item3_data + tmp_cnt;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,\n", tmp_data[0]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,\n", tmp_data[tdata->sc_node.rx_num]);
+            cnt = csv_append(buf, cnt, "%d,\n", tmp_data[0]);
+            cnt = csv_append(buf, cnt, "%d,\n", tmp_data[tdata->sc_node.rx_num]);
             tmp_cnt += tdata->sc_node.node_num;
         }
 
         if (tdata->csv_item_scb & 0x04) {
             tmp_data = tdata->item3_data + tmp_cnt;
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
 
             tmp_data = tdata->item3_data + tmp_cnt;
 
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,\n", tmp_data[0]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,\n", tmp_data[tdata->sc_node.rx_num]);
+            cnt = csv_append(buf, cnt, "%d,\n", tmp_data[0]);
+            cnt = csv_append(buf, cnt, "%d,\n", tmp_data[tdata->sc_node.rx_num]);
             tmp_cnt += tdata->sc_node.node_num;
         }
     }
@@ -3753,25 +3772,25 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (true == thr->basic.rawshift_pic) {
             if (tdata->csv_item_srawpic & 0x01) {
                 for (i = 0; i < tdata->node.node_num; i++) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->raws_data_pic[1][i]);
+                    cnt = csv_append(buf, cnt, "%d,", tdata->raws_data_pic[1][i]);
                     if (((i + 1) % tdata->node.rx_num) == 0)
-                        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                        cnt = csv_append(buf, cnt, "\n");
                 }
             }
 
             if (tdata->csv_item_srawpic & 0x02) {
                 for (i = 0; i < tdata->node.node_num; i++) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->raws_data_pic[0][i]);
+                    cnt = csv_append(buf, cnt, "%d,", tdata->raws_data_pic[0][i]);
                     if (((i + 1) % tdata->node.rx_num) == 0)
-                        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                        cnt = csv_append(buf, cnt, "\n");
                 }
             }
 
             if (tdata->csv_item_srawpic & 0x04) {
                 for (i = 0; i < tdata->node.node_num; i++) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->raws_data_pic[2][i]);
+                    cnt = csv_append(buf, cnt, "%d,", tdata->raws_data_pic[2][i]);
                     if (((i + 1) % tdata->node.rx_num) == 0)
-                        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                        cnt = csv_append(buf, cnt, "\n");
                 }
             }
         }
@@ -3782,9 +3801,9 @@ static void save_data_ft5672(char *buf, int *data_length)
                 if (tdata->csv_item_srawfre & (1 << j)) {
                     offset = tdata->node.node_num * j;
                     for (i = 0; i < tdata->node.node_num; i++) {
-                        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->item8_data[i + offset]);
+                        cnt = csv_append(buf, cnt, "%d,", tdata->item8_data[i + offset]);
                         if (((i + 1) % tdata->node.rx_num) == 0)
-                            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                            cnt = csv_append(buf, cnt, "\n");
                     }
                 }
             }
@@ -3792,69 +3811,69 @@ static void save_data_ft5672(char *buf, int *data_length)
     }
 
     // test result
-    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n\n\n");
+    cnt = csv_append(buf, cnt, "\n\n\n");
     if (tdata->itemresult == 0)
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "TP test result: OK\n");
+        cnt = csv_append(buf, cnt, "TP test result: OK\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "TP test result: NG\n");
+        cnt = csv_append(buf, cnt, "TP test result: NG\n");
 
-    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "IC name: %s\n", tdata->ini.ic_name);
-    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Version: 0x%x\n", tdata->fw_ver);
-    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Lockdown info: ");
+    cnt = csv_append(buf, cnt, "IC name: %s\n", tdata->ini.ic_name);
+    cnt = csv_append(buf, cnt, "Version: 0x%x\n", tdata->fw_ver);
+    cnt = csv_append(buf, cnt, "Lockdown info: ");
     for (i = 0; i < sizeof(fts_ftest->lockdown_info); i++) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "0x%x ", fts_ftest->lockdown_info[i]);
+        cnt = csv_append(buf, cnt, "0x%x ", fts_ftest->lockdown_info[i]);
     }
-    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+    cnt = csv_append(buf, cnt, "\n");
 
     if (tdata->itemresult & (RAWDATA_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"rawdata test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"rawdata test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"rawdata test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"rawdata test\" reslut=OK\n");
 
     if (tdata->itemresult & (UNIFORMITY_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"uniformity test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"uniformity test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"uniformity test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"uniformity test\" reslut=OK\n");
 
     if (tdata->itemresult & (PANEL_DIFF_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"panel diff test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"panel diff test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"panel diff test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"panel diff test\" reslut=OK\n");
 
     if (tdata->itemresult & (NOISE_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"noise test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"noise test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"noise test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"noise test\" reslut=OK\n");
 
     if (tdata->itemresult & (SCAP_RAWDATA_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"scap rawdata test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"scap rawdata test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"scap rawdata test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"scap rawdata test\" reslut=OK\n");
 
     if (tdata->itemresult & (CB_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"cb test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"cb test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"cb test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"cb test\" reslut=OK\n");
 
     if (tdata->itemresult & (SHORT_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"short test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"short test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"short test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"short test\" reslut=OK\n");
 
     if (tdata->itemresult & (RST_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"reset test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"reset test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"reset test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"reset test\" reslut=OK\n");
 
     if (tdata->itemresult & (RAW_SHIFT_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"rawshift test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"rawshift test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"rawshift test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"rawshift test\" reslut=OK\n");
 
     if (tdata->itemresult & (AF_NOISE_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"auxiliary freq noise test\" reslut=NG\n");
+        cnt = csv_append(buf, cnt, "Item name=\"auxiliary freq noise test\" reslut=NG\n");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Item name=\"auxiliary freq noise test\" reslut=OK\n");
+        cnt = csv_append(buf, cnt, "Item name=\"auxiliary freq noise test\" reslut=OK\n");
 
     // 暂时没有添加JUMP_NOISE_TEST_RESULT,不保存
     //  if (tdata->itemresult & (JUMP_NOISE_TEST_RESULT))
@@ -3864,185 +3883,185 @@ static void save_data_ft5672(char *buf, int *data_length)
 
     // item limit
     if (true == test_item->rawdata_test && thr->rawdata_h_max) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxRawdataLimitStart\n");
+        cnt = csv_append(buf, cnt, "MaxRawdataLimitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->rawdata_h_max[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->rawdata_h_max[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxRawdataLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MaxRawdataLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinRawdataLimitStart\n");
+        cnt = csv_append(buf, cnt, "MinRawdataLimitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->rawdata_h_min[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->rawdata_h_min[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinRawdataLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MinRawdataLimitEnd\n");
     }
 
     if (true == test_item->rawdata_uniformity_test && thr->tx_linearity_max) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxTxLinearityLimitStart\n");
+        cnt = csv_append(buf, cnt, "MaxTxLinearityLimitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->tx_linearity_max[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->tx_linearity_max[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxTxLinearityLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MaxTxLinearityLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinTxLinearityLinitStart\n");
+        cnt = csv_append(buf, cnt, "MinTxLinearityLinitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->tx_linearity_min[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->tx_linearity_min[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinTxLinearityLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MinTxLinearityLimitEnd\n");
     }
 
     if (true == test_item->rawdata_uniformity_test && thr->rx_linearity_max) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxRxLinearityLimitStart\n");
+        cnt = csv_append(buf, cnt, "MaxRxLinearityLimitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->rx_linearity_max[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->rx_linearity_max[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxRxLinearityLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MaxRxLinearityLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinRxLinearityLinitStart\n");
+        cnt = csv_append(buf, cnt, "MinRxLinearityLinitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->rx_linearity_min[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->rx_linearity_min[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinRxLinearityLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MinRxLinearityLimitEnd\n");
     }
 
     if (true == test_item->scap_cb_test && thr->scap_cb_on_max) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxScapCBOnLimitStart\n");
+        cnt = csv_append(buf, cnt, "MaxScapCBOnLimitStart\n");
         for (i = 0; i < tdata->sc_node.rx_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_cb_on_max[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_cb_on_max[i]);
+        cnt = csv_append(buf, cnt, "\n");
         for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_cb_on_max[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxScapCBOnLimitEnd\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_cb_on_max[i]);
+        cnt = csv_append(buf, cnt, "\n");
+        cnt = csv_append(buf, cnt, "MaxScapCBOnLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinScapCBOnLinitStart\n");
+        cnt = csv_append(buf, cnt, "MinScapCBOnLinitStart\n");
         for (i = 0; i < tdata->sc_node.rx_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_cb_on_min[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_cb_on_min[i]);
+        cnt = csv_append(buf, cnt, "\n");
         for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_cb_on_min[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinScapCBOnLimitEnd\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_cb_on_min[i]);
+        cnt = csv_append(buf, cnt, "\n");
+        cnt = csv_append(buf, cnt, "MinScapCBOnLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxScapCBOffLimitStart\n");
+        cnt = csv_append(buf, cnt, "MaxScapCBOffLimitStart\n");
         for (i = 0; i < tdata->sc_node.rx_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_cb_off_max[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_cb_off_max[i]);
+        cnt = csv_append(buf, cnt, "\n");
         for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_cb_off_max[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxScapCBOffLimitEnd\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_cb_off_max[i]);
+        cnt = csv_append(buf, cnt, "\n");
+        cnt = csv_append(buf, cnt, "MaxScapCBOffLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinScapCBOffLinitStart\n");
+        cnt = csv_append(buf, cnt, "MinScapCBOffLinitStart\n");
         for (i = 0; i < tdata->sc_node.rx_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_cb_off_min[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_cb_off_min[i]);
+        cnt = csv_append(buf, cnt, "\n");
         for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_cb_off_min[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinScapCBOffLimitEnd\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_cb_off_min[i]);
+        cnt = csv_append(buf, cnt, "\n");
+        cnt = csv_append(buf, cnt, "MinScapCBOffLimitEnd\n");
     }
 
     if (true == test_item->scap_rawdata_test && thr->scap_rawdata_on_max) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxScapRawdataOnLimitStart\n");
+        cnt = csv_append(buf, cnt, "MaxScapRawdataOnLimitStart\n");
         for (i = 0; i < tdata->sc_node.rx_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_rawdata_on_max[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_rawdata_on_max[i]);
+        cnt = csv_append(buf, cnt, "\n");
         for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_rawdata_on_max[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxScapRawdataOnLimitEnd\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_rawdata_on_max[i]);
+        cnt = csv_append(buf, cnt, "\n");
+        cnt = csv_append(buf, cnt, "MaxScapRawdataOnLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinScapRawdataOnLinitStart\n");
+        cnt = csv_append(buf, cnt, "MinScapRawdataOnLinitStart\n");
         for (i = 0; i < tdata->sc_node.rx_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_rawdata_on_min[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_rawdata_on_min[i]);
+        cnt = csv_append(buf, cnt, "\n");
         for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_rawdata_on_min[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinScapRawdataOnLimitEnd\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_rawdata_on_min[i]);
+        cnt = csv_append(buf, cnt, "\n");
+        cnt = csv_append(buf, cnt, "MinScapRawdataOnLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxScapRawdataOffLimitStart\n");
+        cnt = csv_append(buf, cnt, "MaxScapRawdataOffLimitStart\n");
         for (i = 0; i < tdata->sc_node.rx_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_rawdata_off_max[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_rawdata_off_max[i]);
+        cnt = csv_append(buf, cnt, "\n");
         for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_rawdata_off_max[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxScapRawdataOffLimitEnd\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_rawdata_off_max[i]);
+        cnt = csv_append(buf, cnt, "\n");
+        cnt = csv_append(buf, cnt, "MaxScapRawdataOffLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinScapRawdataOffLinitStart\n");
+        cnt = csv_append(buf, cnt, "MinScapRawdataOffLinitStart\n");
         for (i = 0; i < tdata->sc_node.rx_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_rawdata_off_min[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_rawdata_off_min[i]);
+        cnt = csv_append(buf, cnt, "\n");
         for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->scap_rawdata_off_min[i]);
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinScapRawdataOffLimitEnd\n");
+            cnt = csv_append(buf, cnt, "%d,", thr->scap_rawdata_off_min[i]);
+        cnt = csv_append(buf, cnt, "\n");
+        cnt = csv_append(buf, cnt, "MinScapRawdataOffLimitEnd\n");
     }
 
     if (true == test_item->panel_differ_test && thr->panel_differ_max) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxPanelDiffLimitStart\n");
+        cnt = csv_append(buf, cnt, "MaxPanelDiffLimitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->panel_differ_max[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->panel_differ_max[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxPanelDiffLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MaxPanelDiffLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinPanelDiffLimitStart\n");
+        cnt = csv_append(buf, cnt, "MinPanelDiffLimitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->panel_differ_min[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->panel_differ_min[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinPanelDiffLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MinPanelDiffLimitEnd\n");
     }
 
     if (true == test_item->noise_test && thr->noise_max) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxNoiseLimitStart\n");
+        cnt = csv_append(buf, cnt, "MaxNoiseLimitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->noise_max[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->noise_max[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MaxNoiseLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MaxNoiseLimitEnd\n");
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinNoiseLimitStart\n");
+        cnt = csv_append(buf, cnt, "MinNoiseLimitStart\n");
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", thr->noise_min[i]);
+            cnt = csv_append(buf, cnt, "%d,", thr->noise_min[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "MinNoiseLimitEnd\n");
+        cnt = csv_append(buf, cnt, "MinNoiseLimitEnd\n");
     }
 
     // data record
-    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "ItemDataRecord\n");
+    cnt = csv_append(buf, cnt, "ItemDataRecord\n");
     if (true == test_item->rawdata_test && tdata->item1_data) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawDataRecord max=%d min=%d\n", tdata->result_rawdata_max,
+        cnt = csv_append(buf, cnt, "RawDataRecord max=%d min=%d\n", tdata->result_rawdata_max,
                         tdata->result_rawdata_min);
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->item1_data[i]);
+            cnt = csv_append(buf, cnt, "%d,", tdata->item1_data[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
 
         if (rawdata_result->error_data_cnt) {
             for (i = 0; i < rawdata_result->error_data_cnt; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
+                cnt = csv_append(buf, cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
                                 rawdata_result->error_data[i].col, rawdata_result->error_data[i].row, rawdata_result->error_data[i].cur,
                                 rawdata_result->error_data[i].min, rawdata_result->error_data[i].max);
             }
@@ -4050,21 +4069,21 @@ static void save_data_ft5672(char *buf, int *data_length)
     }
 
     if (true == test_item->rawdata_uniformity_test && tdata->item2_data) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawdataUniformityDataRecord\n");
+        cnt = csv_append(buf, cnt, "RawdataUniformityDataRecord\n");
         tmp_cnt = 0;
         if (thr->basic.uniformity_check_tx) {
             tmp_data = tdata->item2_data + tmp_cnt;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Txlinearity max=%d min=%d\n", tdata->result_tx_linearity_max,
+            cnt = csv_append(buf, cnt, "Txlinearity max=%d min=%d\n", tdata->result_tx_linearity_max,
                             tdata->result_tx_linearity_min);
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
 
             if (tx_linearity_result->error_data_cnt) {
                 for (i = 0; i < tx_linearity_result->error_data_cnt; i++) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
+                    cnt = csv_append(buf, cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
                                     tx_linearity_result->error_data[i].col, tx_linearity_result->error_data[i].row,
                                     tx_linearity_result->error_data[i].cur, tx_linearity_result->error_data[i].min,
                                     tx_linearity_result->error_data[i].max);
@@ -4076,17 +4095,17 @@ static void save_data_ft5672(char *buf, int *data_length)
 
         if (thr->basic.uniformity_check_rx) {
             tmp_data = tdata->item2_data + tmp_cnt;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "Rxlinearity max=%d min=%d\n", tdata->result_rx_linearity_max,
+            cnt = csv_append(buf, cnt, "Rxlinearity max=%d min=%d\n", tdata->result_rx_linearity_max,
                             tdata->result_rx_linearity_min);
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
 
             if (rx_linearity_result->error_data_cnt) {
                 for (i = 0; i < rx_linearity_result->error_data_cnt; i++) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
+                    cnt = csv_append(buf, cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
                                     rx_linearity_result->error_data[i].col, rx_linearity_result->error_data[i].row,
                                     rx_linearity_result->error_data[i].cur, rx_linearity_result->error_data[i].min,
                                     rx_linearity_result->error_data[i].max);
@@ -4097,22 +4116,22 @@ static void save_data_ft5672(char *buf, int *data_length)
         }
 
         if (tdata->result_uniformity_min_max_hole < thr->basic.uniformity_min_max_hole)
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  min_max out of range  thr=%4d  current_value=%4d\n",
+            cnt = csv_append(buf, cnt, "test fail  min_max out of range  thr=%4d  current_value=%4d\n",
                             thr->basic.uniformity_min_max_hole, tdata->result_uniformity_min_max_hole);
     }
 
     if (true == test_item->panel_differ_test && tdata->item5_data) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "PanelDiffRecord max=%d min=%d\n", tdata->result_panel_diff_max,
+        cnt = csv_append(buf, cnt, "PanelDiffRecord max=%d min=%d\n", tdata->result_panel_diff_max,
                         tdata->result_panel_diff_min);
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->item5_data[i]);
+            cnt = csv_append(buf, cnt, "%d,", tdata->item5_data[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
 
         if (panel_diff_result->error_data_cnt) {
             for (i = 0; i < panel_diff_result->error_data_cnt; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
+                cnt = csv_append(buf, cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
                                 panel_diff_result->error_data[i].col, panel_diff_result->error_data[i].row,
                                 panel_diff_result->error_data[i].cur, panel_diff_result->error_data[i].min,
                                 panel_diff_result->error_data[i].max);
@@ -4121,18 +4140,18 @@ static void save_data_ft5672(char *buf, int *data_length)
     }
 
     if (true == test_item->noise_test && tdata->item6_data) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "NoiseRecord max=%d min=%d\n", tdata->result_noise_max, tdata->result_noise_min);
+        cnt = csv_append(buf, cnt, "NoiseRecord max=%d min=%d\n", tdata->result_noise_max, tdata->result_noise_min);
         for (i = 0; i < tdata->node.node_num; i++) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tdata->item6_data[i]);
+            cnt = csv_append(buf, cnt, "%d,", tdata->item6_data[i]);
             if (((i + 1) % tdata->node.rx_num) == 0)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "\n");
         }
 
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,\n", tdata->null_noise_max);
+        cnt = csv_append(buf, cnt, "%d,\n", tdata->null_noise_max);
 
         if (noise_result->error_data_cnt) {
             for (i = 0; i < noise_result->error_data_cnt; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
+                cnt = csv_append(buf, cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
                                 noise_result->error_data[i].col, noise_result->error_data[i].row, noise_result->error_data[i].cur,
                                 noise_result->error_data[i].min, noise_result->error_data[i].max);
             }
@@ -4184,20 +4203,20 @@ static void save_data_ft5672(char *buf, int *data_length)
                 break;
             }
 
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "AuxiliaryFreq[%d]NoiseRecord max=%d min=%d\n", j,
+            cnt = csv_append(buf, cnt, "AuxiliaryFreq[%d]NoiseRecord max=%d min=%d\n", j,
                             tdata->result_af_noise_max[j], tdata->result_af_noise_min[j]);
             tmp_data = tdata->item7_data + tdata->node.node_num * j;
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
 
             af_noise_result = &tdata->af_noise_error_result[j];
             if (af_noise_result->error_data_cnt) {
                 for (i = 0; i < af_noise_result->error_data_cnt; i++) {
-                    cnt +=
-                        snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
+                    cnt =
+                        csv_append(buf, cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
                                  af_noise_result->error_data[i].col, af_noise_result->error_data[i].row, af_noise_result->error_data[i].cur,
                                  af_noise_result->error_data[i].min, af_noise_result->error_data[i].max);
                 }
@@ -4206,23 +4225,23 @@ static void save_data_ft5672(char *buf, int *data_length)
     }
 
     if (true == test_item->scap_rawdata_test && tdata->item4_data) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "ScapRawdataRecord\n");
+        cnt = csv_append(buf, cnt, "ScapRawdataRecord\n");
         tmp_cnt = 0;
         if (tdata->csv_item_sraw & 0x01) {
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "ScapRawdataOn max=%d min=%d\n", tdata->result_scap_rawdata_on_max,
+            cnt = csv_append(buf, cnt, "ScapRawdataOn max=%d min=%d\n", tdata->result_scap_rawdata_on_max,
                             tdata->result_scap_rawdata_on_min);
             tmp_data = tdata->item4_data + tmp_cnt;
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
         }
         if (scap_rawdata_on_result->error_data_cnt) {
             for (i = 0; i < scap_rawdata_on_result->error_data_cnt; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  CH%d=%5d  range=(%5d  %5d)\n",
+                cnt = csv_append(buf, cnt, "test fail  CH%d=%5d  range=(%5d  %5d)\n",
                                 scap_rawdata_on_result->error_data[i].col, scap_rawdata_on_result->error_data[i].cur,
                                 scap_rawdata_on_result->error_data[i].min, scap_rawdata_on_result->error_data[i].max);
             }
@@ -4230,20 +4249,20 @@ static void save_data_ft5672(char *buf, int *data_length)
 
         if (tdata->csv_item_sraw & 0x02) {
             tmp_data = tdata->item4_data + tmp_cnt;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "ScapRawdataOff max=%d min=%d\n", tdata->result_scap_rawdata_off_max,
+            cnt = csv_append(buf, cnt, "ScapRawdataOff max=%d min=%d\n", tdata->result_scap_rawdata_off_max,
                             tdata->result_scap_rawdata_off_min);
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
         }
 
         if (scap_rawdata_off_result->error_data_cnt) {
             for (i = 0; i < scap_rawdata_off_result->error_data_cnt; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  CH%d=%5d  range=(%5d  %5d)\n",
+                cnt = csv_append(buf, cnt, "test fail  CH%d=%5d  range=(%5d  %5d)\n",
                                 scap_rawdata_off_result->error_data[i].col, scap_rawdata_off_result->error_data[i].cur,
                                 scap_rawdata_off_result->error_data[i].min, scap_rawdata_off_result->error_data[i].max);
             }
@@ -4252,27 +4271,27 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (tdata->csv_item_sraw & 0x04) {
             tmp_data = tdata->item4_data + tmp_cnt;
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
         }
     }
 
     if (true == test_item->scap_cb_test && tdata->item3_data) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "ScapCBRecord\n");
+        cnt = csv_append(buf, cnt, "ScapCBRecord\n");
         tmp_cnt = 0;
         if (tdata->csv_item_scb & 0x01) {
             tmp_data = tdata->item3_data + tmp_cnt;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "ScapCBOn max=%d min=%d\n", tdata->result_cb_on_max, tdata->result_cb_on_min);
+            cnt = csv_append(buf, cnt, "ScapCBOn max=%d min=%d\n", tdata->result_cb_on_max, tdata->result_cb_on_min);
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
 
             tmp_data = tdata->item3_data + tmp_cnt;
@@ -4280,7 +4299,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             if (cb_on_result->error_data_cnt) {
                 for (i = 0; i < cb_on_result->error_data_cnt; i++) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  CH%d=%5d  range=(%5d  %5d)\n",
+                    cnt = csv_append(buf, cnt, "test fail  CH%d=%5d  range=(%5d  %5d)\n",
                                     cb_on_result->error_data[i].col, cb_on_result->error_data[i].cur, cb_on_result->error_data[i].min,
                                     cb_on_result->error_data[i].max);
                 }
@@ -4289,14 +4308,14 @@ static void save_data_ft5672(char *buf, int *data_length)
 
         if (tdata->csv_item_scb & 0x02) {
             tmp_data = tdata->item3_data + tmp_cnt;
-            cnt +=
-                snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "ScapCBOff max=%d min=%d\n", tdata->result_cb_off_max, tdata->result_cb_off_min);
+            cnt =
+                csv_append(buf, cnt, "ScapCBOff max=%d min=%d\n", tdata->result_cb_off_max, tdata->result_cb_off_min);
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
 
             tmp_data = tdata->item3_data + tmp_cnt;
@@ -4304,7 +4323,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             if (cb_off_result->error_data_cnt) {
                 for (i = 0; i < cb_off_result->error_data_cnt; i++) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  CH%d=%5d  range=(%5d  %5d)\n",
+                    cnt = csv_append(buf, cnt, "test fail  CH%d=%5d  range=(%5d  %5d)\n",
                                     cb_off_result->error_data[i].col, cb_off_result->error_data[i].cur, cb_off_result->error_data[i].min,
                                     cb_off_result->error_data[i].max);
                 }
@@ -4314,11 +4333,11 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (tdata->csv_item_scb & 0x04) {
             tmp_data = tdata->item3_data + tmp_cnt;
             for (i = 0; i < tdata->sc_node.rx_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             for (i = tdata->sc_node.rx_num; i < tdata->sc_node.node_num; i++)
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
+            cnt = csv_append(buf, cnt, "\n");
             tmp_cnt += tdata->sc_node.node_num;
 
             tmp_data = tdata->item3_data + tmp_cnt;
@@ -4332,7 +4351,7 @@ static void save_data_ft5672(char *buf, int *data_length)
             switch (j) {
             case 0:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[0->1]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[0->1]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4341,7 +4360,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 1:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[0->2]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[0->2]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4350,7 +4369,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 2:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[0->3]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[0->3]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4359,7 +4378,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 3:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[0->4]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[0->4]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4368,7 +4387,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 4:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[0->5]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[0->5]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4377,7 +4396,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 5:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[1->2]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[1->2]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4386,7 +4405,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 6:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[1->3]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[1->3]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4395,7 +4414,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 7:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[1->4]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[1->4]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4404,7 +4423,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 8:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[1->5]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[1->5]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4413,7 +4432,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 9:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[2->3]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[2->3]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4422,7 +4441,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 10:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[2->4]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[2->4]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4431,7 +4450,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 11:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[2->5]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[2->5]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4440,7 +4459,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 12:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[3->4]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[3->4]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4449,7 +4468,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 13:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[3->5]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[3->5]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4458,7 +4477,7 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             case 14:
                 if (tdata->csv_item_jf_noise & (1 << j)) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "JumpFreqNoise[4->5]Record max=%d min=%d\n",
+                    cnt = csv_append(buf, cnt, "JumpFreqNoise[4->5]Record max=%d min=%d\n",
                                     tdata->result_jf_noise_max[j], tdata->result_jf_noise_min[j]);
                 } else {
                     continue;
@@ -4472,16 +4491,16 @@ static void save_data_ft5672(char *buf, int *data_length)
 
             tmp_data = tdata->item10_data + tdata->node.node_num * j;
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
 
             jf_noise_result = &tdata->jf_noise_error_result[j];
             if (jf_noise_result->error_data_cnt) {
                 for (i = 0; i < jf_noise_result->error_data_cnt; i++) {
-                    cnt +=
-                        snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
+                    cnt =
+                        csv_append(buf, cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
                                  jf_noise_result->error_data[i].col, jf_noise_result->error_data[i].row, jf_noise_result->error_data[i].cur,
                                  jf_noise_result->error_data[i].min, jf_noise_result->error_data[i].max);
                 }
@@ -4490,16 +4509,16 @@ static void save_data_ft5672(char *buf, int *data_length)
     }
 
     if (true == thr->basic.rawshift_pic) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawshiftPicRecord\n");
+        cnt = csv_append(buf, cnt, "RawshiftPicRecord\n");
         tmp_cnt = 0;
         if (tdata->csv_item_srawpic & 0x01) {
             tmp_data = tdata->raws_data_pic[0];
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawshiftPic white max=%d min=%d\n", tdata->result_srawpic_white_max,
+            cnt = csv_append(buf, cnt, "RawshiftPic white max=%d min=%d\n", tdata->result_srawpic_white_max,
                             tdata->result_srawpic_white_min);
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
             tmp_cnt += tdata->node.node_num;
         }
@@ -4507,12 +4526,12 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (tdata->csv_item_srawpic & 0x02) {
             // tmp_data = tdata->item9_data + tmp_cnt;
             tmp_data = tdata->raws_data_pic[1];
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawshiftPic black max=%d min=%d\n", tdata->result_srawpic_black_max,
+            cnt = csv_append(buf, cnt, "RawshiftPic black max=%d min=%d\n", tdata->result_srawpic_black_max,
                             tdata->result_srawpic_black_min);
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
             tmp_cnt += tdata->node.node_num;
         }
@@ -4520,19 +4539,19 @@ static void save_data_ft5672(char *buf, int *data_length)
         if (tdata->csv_item_srawpic & 0x04) {
             // tmp_data = tdata->item9_data + tmp_cnt;
             tmp_data = tdata->raws_data_pic[2];
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawshiftPic max=%d min=%d\n", tdata->result_srawpic_wb_max,
+            cnt = csv_append(buf, cnt, "RawshiftPic max=%d min=%d\n", tdata->result_srawpic_wb_max,
                             tdata->result_srawpic_wb_min);
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
             tmp_cnt += tdata->node.node_num;
         }
         rawshift_pic_result = &tdata->rawshift_pic_error_result;
         if (rawshift_pic_result->error_data_cnt) {
             for (i = 0; i < rawshift_pic_result->error_data_cnt; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
+                cnt = csv_append(buf, cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
                                 rawshift_pic_result->error_data[i].col, rawshift_pic_result->error_data[i].row,
                                 rawshift_pic_result->error_data[i].cur, rawshift_pic_result->error_data[i].min,
                                 rawshift_pic_result->error_data[i].max);
@@ -4541,17 +4560,17 @@ static void save_data_ft5672(char *buf, int *data_length)
     }
 
     if (true == thr->basic.rawshift_fre && tdata->item8_data) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawshiftFreqRecord\n");
+        cnt = csv_append(buf, cnt, "RawshiftFreqRecord\n");
         tmp_cnt = 0;
         for (j = 0; j < 6; j++) {
             if (tdata->csv_item_srawfre & (1 << j)) {
                 tmp_data = tdata->item8_data + tmp_cnt;
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawshiftFre%d max=%d min=%d\n", j, tdata->result_srawfreq_max[j],
+                cnt = csv_append(buf, cnt, "RawshiftFre%d max=%d min=%d\n", j, tdata->result_srawfreq_max[j],
                                 tdata->result_srawfreq_min[j]);
                 for (i = 0; i < tdata->node.node_num; i++) {
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                    cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                     if (((i + 1) % tdata->node.rx_num) == 0)
-                        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                        cnt = csv_append(buf, cnt, "\n");
                 }
                 tmp_cnt += tdata->node.node_num;
             }
@@ -4559,36 +4578,36 @@ static void save_data_ft5672(char *buf, int *data_length)
 
         if (tdata->csv_item_srawfre & 0x40) {
             tmp_data = tdata->item8_data + tmp_cnt;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawshiftFreMax max=%d min=%d\n", tdata->result_srawfreq_max_max,
+            cnt = csv_append(buf, cnt, "RawshiftFreMax max=%d min=%d\n", tdata->result_srawfreq_max_max,
                             tdata->result_srawfreq_max_min);
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
             tmp_cnt += tdata->node.node_num;
         }
 
         if (tdata->csv_item_srawfre & 0x80) {
             tmp_data = tdata->item8_data + tmp_cnt;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawshiftFreMin max=%d min=%d\n", tdata->result_srawfreq_min_max,
+            cnt = csv_append(buf, cnt, "RawshiftFreMin max=%d min=%d\n", tdata->result_srawfreq_min_max,
                             tdata->result_srawfreq_min_min);
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
             tmp_cnt += tdata->node.node_num;
         }
 
         if (tdata->csv_item_srawfre & 0x100) {
             tmp_data = tdata->item8_data + tmp_cnt;
-            cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "RawshiftFreAvg max=%d min=%d\n", tdata->result_srawfreq_avg_max,
+            cnt = csv_append(buf, cnt, "RawshiftFreAvg max=%d min=%d\n", tdata->result_srawfreq_avg_max,
                             tdata->result_srawfreq_avg_min);
             for (i = 0; i < tdata->node.node_num; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "%d,", tmp_data[i]);
+                cnt = csv_append(buf, cnt, "%d,", tmp_data[i]);
                 if (((i + 1) % tdata->node.rx_num) == 0)
-                    cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "\n");
+                    cnt = csv_append(buf, cnt, "\n");
             }
             tmp_cnt += tdata->node.node_num;
         }
@@ -4596,7 +4615,7 @@ static void save_data_ft5672(char *buf, int *data_length)
         rawshift_freq_result = &tdata->rawshift_freq_error_result;
         if (rawshift_freq_result->error_data_cnt) {
             for (i = 0; i < rawshift_freq_result->error_data_cnt; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
+                cnt = csv_append(buf, cnt, "test fail  node(%4d  %4d)=%5d  range=(%5d  %5d)\n",
                                 rawshift_freq_result->error_data[i].col, rawshift_freq_result->error_data[i].row,
                                 rawshift_freq_result->error_data[i].cur, rawshift_freq_result->error_data[i].min,
                                 rawshift_freq_result->error_data[i].max);
@@ -4605,69 +4624,69 @@ static void save_data_ft5672(char *buf, int *data_length)
     }
 
     if (true == test_item->short_test) {
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "ShortTestRecord\n");
+        cnt = csv_append(buf, cnt, "ShortTestRecord\n");
         if (short_result->error_data_cnt) {
             for (i = 0; i < short_result->error_data_cnt; i++) {
-                cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test fail  ch%4d=%5d < min=(%5d)\n", short_result->error_data[i].col,
+                cnt = csv_append(buf, cnt, "test fail  ch%4d=%5d < min=(%5d)\n", short_result->error_data[i].col,
                                 short_result->error_data[i].cur, short_result->error_data[i].min);
             }
         }
     }
 
     if (tdata->itemresult == 0)
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test_result:[PASS]");
+        cnt = csv_append(buf, cnt, "test_result:[PASS]");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "test_result:[Failure]");
+        cnt = csv_append(buf, cnt, "test_result:[Failure]");
 
     if (tdata->itemresult & (RAWDATA_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-0F");
+        cnt = csv_append(buf, cnt, "-0F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-0P");
+        cnt = csv_append(buf, cnt, "-0P");
 
     if (tdata->itemresult & (UNIFORMITY_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-1F");
+        cnt = csv_append(buf, cnt, "-1F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-1P");
+        cnt = csv_append(buf, cnt, "-1P");
 
     if (tdata->itemresult & (PANEL_DIFF_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-2F");
+        cnt = csv_append(buf, cnt, "-2F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-2P");
+        cnt = csv_append(buf, cnt, "-2P");
 
     if (tdata->itemresult & (NOISE_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-3F");
+        cnt = csv_append(buf, cnt, "-3F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-3P");
+        cnt = csv_append(buf, cnt, "-3P");
 
     if (tdata->itemresult & (SCAP_RAWDATA_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-4F");
+        cnt = csv_append(buf, cnt, "-4F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-4P");
+        cnt = csv_append(buf, cnt, "-4P");
 
     if (tdata->itemresult & (CB_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-5F");
+        cnt = csv_append(buf, cnt, "-5F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-5P");
+        cnt = csv_append(buf, cnt, "-5P");
 
     if (tdata->itemresult & (SHORT_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-6F");
+        cnt = csv_append(buf, cnt, "-6F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-6P");
+        cnt = csv_append(buf, cnt, "-6P");
 
     if (tdata->itemresult & (RST_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-7F");
+        cnt = csv_append(buf, cnt, "-7F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-7P");
+        cnt = csv_append(buf, cnt, "-7P");
 
     if (tdata->itemresult & (RAW_SHIFT_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-8F");
+        cnt = csv_append(buf, cnt, "-8F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-8P");
+        cnt = csv_append(buf, cnt, "-8P");
 
     if (tdata->itemresult & (AF_NOISE_TEST_RESULT))
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-9F");
+        cnt = csv_append(buf, cnt, "-9F");
     else
-        cnt += snprintf(buf + cnt, CSV_BUFFER_LEN - cnt, "-9P");
+        cnt = csv_append(buf, cnt, "-9P");
 
     // 暂时没有添加JUMP_NOISE_TEST_RESULT,不保存
     //  if (tdata->itemresult & (JUMP_NOISE_TEST_RESULT))
@@ -4694,7 +4713,24 @@ static int ft5672_get_rawdata(bool is_raw, int *data_buffer, int byte_num)
         return -ENOMEM;
     }
     for (test_count = 0; test_count < FTS_TEST_MAX; test_count++) {
+        int restore_ret = 0;
+
         memset(data, 0, byte_num * sizeof(u8));
+        ret = fts_test_read_reg(FACTORY_REG_FRE_LIST, &fre);
+        if (ret < 0) {
+            FTS_TEST_SAVE_ERR("read 0x0A fail,ret=%d\n", ret);
+            goto retry;
+        }
+        ret = fts_test_read_reg(FACTORY_REG_DATA_TYPE, &data_type);
+        if (ret < 0) {
+            FTS_TEST_SAVE_ERR("read 0x5B fail,ret=%d\n", ret);
+            goto retry;
+        }
+        ret = fts_test_read_reg(FACTORY_REG_DATA_SELECT, &data_sel);
+        if (ret < 0) {
+            FTS_TEST_SAVE_ERR("read 0x06 fail,ret=%d\n", ret);
+            goto retry;
+        }
         /* select rawdata */
         ret = fts_test_write_reg(FACTORY_REG_DATA_SELECT, is_raw ? 0x00 : 0x01);
         if (ret < 0) {
@@ -4707,8 +4743,10 @@ static int ft5672_get_rawdata(bool is_raw, int *data_buffer, int byte_num)
             goto restore_reg;
         }
         ret = fts_test_write_reg(FACTORY_REG_LINE_ADDR, 0xAA);
-        if (ret < 0)
+        if (ret < 0) {
             FTS_TEST_SAVE_ERR("write line addr fail\n");
+            goto restore_reg;
+        }
         ret = fts_test_read(FACTORY_REG_RAWDATA_ADDR_MC_SC, data, byte_num);
         if (ret < 0) {
             FTS_TEST_SAVE_ERR("read mass data fail\n");
@@ -4718,20 +4756,31 @@ static int ft5672_get_rawdata(bool is_raw, int *data_buffer, int byte_num)
             data_buffer[i >> 1] = (int)(short)((data[i] << 8) + data[i + 1]);
         ret = 0;
 restore_reg:
-        ret = fts_test_write_reg(FACTORY_REG_FRE_LIST, fre);
-        if (ret < 0)
-            FTS_TEST_SAVE_ERR("restore 0x0A fail,ret=%d\n", ret);
-        ret = fts_test_write_reg(FACTORY_REG_DATA_TYPE, data_type);
-        if (ret < 0)
-            FTS_TEST_SAVE_ERR("restore 0x5B fail,ret=%d\n", ret);
-        ret = fts_test_write_reg(FACTORY_REG_DATA_SELECT, data_sel);
-        if (ret < 0)
-            FTS_TEST_SAVE_ERR("restore 0x06 fail,ret=%d\n", ret);
+        restore_ret = fts_test_write_reg(FACTORY_REG_FRE_LIST, fre);
+        if (restore_ret < 0) {
+            FTS_TEST_SAVE_ERR("restore 0x0A fail,ret=%d\n", restore_ret);
+            if (ret == 0)
+                ret = restore_ret;
+        }
+        restore_ret = fts_test_write_reg(FACTORY_REG_DATA_TYPE, data_type);
+        if (restore_ret < 0) {
+            FTS_TEST_SAVE_ERR("restore 0x5B fail,ret=%d\n", restore_ret);
+            if (ret == 0)
+                ret = restore_ret;
+        }
+        restore_ret = fts_test_write_reg(FACTORY_REG_DATA_SELECT, data_sel);
+        if (restore_ret < 0) {
+            FTS_TEST_SAVE_ERR("restore 0x06 fail,ret=%d\n", restore_ret);
+            if (ret == 0)
+                ret = restore_ret;
+        }
+retry:
         if (ret < 0) {
             fts_reset_proc(200);
             continue;
-        } else
+        } else {
             break;
+        }
     }
     if (data) {
         fts_free(data);

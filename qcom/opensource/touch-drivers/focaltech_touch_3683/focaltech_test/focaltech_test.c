@@ -3003,6 +3003,9 @@ static int fts_test_func_init(struct fts_ts_data *ts_data)
     fts_ftest->csv_file_buf = vmalloc(CSV_BUFFER_LEN);
     if (!fts_ftest->csv_file_buf) {
         FTS_TEST_ERROR("csv_file_buf malloc fail");
+        kfree(fts_ftest);
+        fts_ftest = NULL;
+        return -ENOMEM;
     }
     memset(fts_ftest->csv_file_buf, 0, CSV_BUFFER_LEN);
 
@@ -3031,7 +3034,7 @@ int fts_test_init(struct fts_ts_data *ts_data)
     } else {
         FTS_TEST_DBG("sysfs(test) create successfully");
     }
-    fts_ftest->proc_csv = proc_create_data("fts_test_csv", 0777, NULL, &fts_proccsv_fops, fts_ftest);
+    fts_ftest->proc_csv = proc_create_data("fts_test_csv", 0644, NULL, &fts_proccsv_fops, fts_ftest);
     if (NULL == fts_ftest->proc_csv) {
         FTS_ERROR("create proc_csv entry fail");
     }
