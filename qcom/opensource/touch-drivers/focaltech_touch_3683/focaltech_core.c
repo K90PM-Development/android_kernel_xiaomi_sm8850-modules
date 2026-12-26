@@ -3015,19 +3015,19 @@ static void fts_config_game_mode_cmd(struct fts_ts_data *ts_data, u8 *cmd, bool 
     temp_value = touch_mode[DATA_MODE_1][SET_CUR_VALUE];
     cmd[2] = (u8)(temp_value ? 30 : 3);
     if (is_expert_mode) {
-        temp_value = touch_mode[DATA_MODE_6][SET_CUR_VALUE];
+        temp_value = clamp(touch_mode[DATA_MODE_6][SET_CUR_VALUE], 1, EXPERT_ARRAY_SIZE);
         cmd[3] = (u8)(*(pdata->touch_expert_array + (temp_value - 1) * 4));
         cmd[4] = (u8)(*(pdata->touch_expert_array + (temp_value - 1) * 4 + 1));
         cmd[5] = (u8)(*(pdata->touch_expert_array + (temp_value - 1) * 4 + 2));
         cmd[6] = (u8)(*(pdata->touch_expert_array + (temp_value - 1) * 4 + 3));
     } else {
-        temp_value = touch_mode[DATA_MODE_3][SET_CUR_VALUE];
+        temp_value = clamp(touch_mode[DATA_MODE_3][SET_CUR_VALUE], 1, 5);
         cmd[3] = (u8)(*(pdata->touch_range_array + temp_value - 1));
-        temp_value = touch_mode[DATA_MODE_2][SET_CUR_VALUE];
+        temp_value = clamp(touch_mode[DATA_MODE_2][SET_CUR_VALUE], 1, 5);
         cmd[4] = (u8)(*(pdata->touch_range_array + temp_value - 1));
-        temp_value = touch_mode[DATA_MODE_4][SET_CUR_VALUE];
+        temp_value = clamp(touch_mode[DATA_MODE_4][SET_CUR_VALUE], 1, 5);
         cmd[5] = (u8)(*(pdata->touch_range_array + temp_value - 1));
-        temp_value = touch_mode[DATA_MODE_5][SET_CUR_VALUE];
+        temp_value = clamp(touch_mode[DATA_MODE_5][SET_CUR_VALUE], 1, 5);
         cmd[6] = (u8)(*(pdata->touch_range_array + temp_value - 1));
     }
 }
@@ -3947,14 +3947,22 @@ static ssize_t tpdbg_read(struct file *file, char __user *buf, size_t size, loff
 static ssize_t tpdbg_write(struct file *file, const char __user *buf, size_t size, loff_t *ppos)
 {
     struct fts_ts_data *ts_data = file->private_data;
-    char *cmd = kzalloc(size, GFP_KERNEL);
+    char *cmd;
     int ret = size;
+
+    if (!size)
+        return 0;
+    if (size > PAGE_SIZE)
+        return -EINVAL;
+
+    cmd = kzalloc(size + 1, GFP_KERNEL);
     if (!cmd)
         return -ENOMEM;
     if (copy_from_user(cmd, buf, size)) {
         ret = -EFAULT;
         goto out;
     }
+    cmd[size] = '\0';
     if (!strncmp(cmd, "irq-disable", 11))
         fts_irq_disable();
     else if (!strncmp(cmd, "irq-enable", 10))
@@ -5469,6 +5477,9 @@ static void fts_ts_remove(struct spi_device *spi)
 
     // To adapt
     // remove_touch_irq_boost(0);
+#ifdef CONFIG_TRUSTED_TOUCH
+    qts_client_unregister();
+#endif
     xiaomi_unregister_panel_notifier(ts_data->dev, TOUCH_ID);
     unregister_touch_panel(TOUCH_ID);
     fts_ts_remove_entry(ts_data);

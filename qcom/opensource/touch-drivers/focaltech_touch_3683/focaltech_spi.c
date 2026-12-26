@@ -376,6 +376,11 @@ int fts_spi_transfer_direct(u8 *writebuf, u32 writelen, u8 *readbuf, u32 readlen
         return -EINVAL;
     }
 
+    if (read_cmd && writelen > readlen) {
+        FTS_ERROR("writelen(%u) exceeds readlen(%u)", writelen, readlen);
+        return -EINVAL;
+    }
+
     mutex_lock(&ts_data->bus_lock);
     if (txlen > SPI_BUF_LENGTH) {
         txbuf = kzalloc(txlen, GFP_KERNEL);

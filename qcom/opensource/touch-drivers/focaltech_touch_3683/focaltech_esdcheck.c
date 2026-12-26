@@ -273,6 +273,10 @@ static void esdcheck_func(struct work_struct *work)
     if (ts_data->tui_process) {
         if (wait_for_completion_interruptible(&fts_data->tui_finish)) {
             FTS_ERROR("cautious, ERESTARTSYS may cause cmd loss recomand try again\n");
+            if (ts_data->esd_support && fts_esdcheck_data.mode &&
+                !fts_esdcheck_data.suspend)
+                queue_delayed_work(ts_data->ts_workqueue, &ts_data->esdcheck_work,
+                                   msecs_to_jiffies(ESDCHECK_WAIT_TIME));
             return;
         }
         FTS_INFO("wait finished, its time to go ahead\n");
