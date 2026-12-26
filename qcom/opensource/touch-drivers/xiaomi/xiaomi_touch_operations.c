@@ -101,20 +101,25 @@ read_common_data_end:
 static ssize_t xiaomi_touch_dev_write(struct file *file, const char __user *buf, size_t count, loff_t *pos)
 {
 	int copy_size = 0;
-	static char temp_buf[1024];
+	char *temp_buf;
 
 	if (count >= 1024) {
 		return count;
 	}
+	temp_buf = kzalloc(count + 1, GFP_KERNEL);
+	if (!temp_buf)
+		return -ENOMEM;
 	copy_size = copy_from_user(temp_buf, (void __user *)buf, count);
 	if (copy_size) {
 		LOG_ERROR("copy from user failed! copy size %d", copy_size);
+		kfree(temp_buf);
 		return count;
 	}
 	if (count == 32 && !strncmp("thp_time", temp_buf, 8)) {
 		s64 *time = (s64 *)&temp_buf[8];
 		add_input_event_timeline_before_event_time(1, time[2], time[0], time[1]);
 		/* LOG_INFO("frame count is %ld, time is %ld, %ld", time[2], time[0], time[1]); */
+		kfree(temp_buf);
 		return count;
 	}
 	if ((count == 22 || count == 23) && !strncmp("enable_input_timeline", temp_buf, 21)) {
@@ -125,8 +130,10 @@ static ssize_t xiaomi_touch_dev_write(struct file *file, const char __user *buf,
 			release_input_event_timeline();
 		}
 		add_common_data_to_buf(0, SET_CUR_VALUE, DATA_MODE_152, 1, &value);
+		kfree(temp_buf);
 		return count;
 	}
+	kfree(temp_buf);
 
 	return count;
 }
