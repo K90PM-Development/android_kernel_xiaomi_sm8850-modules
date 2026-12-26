@@ -5,6 +5,7 @@
  */
 
 #include <linux/device.h>
+#include <linux/pm_wakeup.h>
 #include "xiaomi_touch.h"
 
 #define SENSITIVE_EVENT_BUF_SIZE    (10)
@@ -105,6 +106,7 @@ bool xiaomi_touch_report_gesture(u8 gesture_type)
 	mutex_lock(&gesture_mutex);
 	if (sensor->enabled && xiaomi_touch_dev) {
 		WRITE_ONCE(sensor->state, true);
+		pm_wakeup_event(xiaomi_touch_dev, 1000);
 		sysfs_notify(&xiaomi_touch_dev->kobj, NULL, sensor->state_node);
 		handled = true;
 	}
@@ -243,7 +245,11 @@ int update_fod_press_status(int value)
 	if (value != fod_press_status_value) {
 		LOG_INFO("value:%d", value);
 		fod_press_status_value = value;
-		sysfs_notify(&xiaomi_touch_dev->kobj, NULL, "fod_press_status");
+		if (xiaomi_touch_dev) {
+			if (value)
+				pm_wakeup_event(xiaomi_touch_dev, 1000);
+			sysfs_notify(&xiaomi_touch_dev->kobj, NULL, "fod_press_status");
+		}
 	}
 
 	mutex_unlock(&fod_press_status_mutex);
@@ -848,10 +854,12 @@ int xiaomi_touch_sys_init(void)
 	}
 
 	xiaomi_touch_dev = device_create(xiaomi_touch_class, NULL, 'T', NULL, "touch_dev");
-	if (!xiaomi_touch_dev) {
+	if (IS_ERR_OR_NULL(xiaomi_touch_dev)) {
 		LOG_ERROR("create device dev err");
+		xiaomi_touch_dev = NULL;
 		return -1;
 	}
+	device_init_wakeup(xiaomi_touch_dev, true);
 
 	xiaomi_touch_attrs.attrs = touch_attr_group;
 	ret = sysfs_create_group(&xiaomi_touch_dev->kobj, &xiaomi_touch_attrs);
@@ -866,6 +874,7 @@ int xiaomi_touch_sys_remove(void)
 
 	if (xiaomi_touch_dev) {
 		sysfs_remove_group(&xiaomi_touch_dev->kobj, &xiaomi_touch_attrs);
+		device_init_wakeup(xiaomi_touch_dev, false);
 		device_destroy(xiaomi_touch_class, 'T');
 		xiaomi_touch_dev = NULL;
 	}
